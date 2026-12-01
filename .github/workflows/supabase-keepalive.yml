@@ -1,0 +1,46 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # รันอัตโนมัติทุกๆ 3 วัน เวลา 08:00 น. ตามเวลาประเทศไทย (01:00 UTC)
+    - cron: '0 1 */3 * *'
+  workflow_dispatch: # สามารถกดรันทดสอบเองได้จากหน้า GitHub Actions
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ping Supabase Database
+        env:
+          SECRET_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SECRET_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          SUPABASE_URL="${SECRET_URL}"
+          SUPABASE_KEY="${SECRET_KEY}"
+
+          if [ -z "$SUPABASE_URL" ] && [ -f .env ]; then
+            SUPABASE_URL=$(grep -E '^VITE_SUPABASE_URL=' .env | cut -d '=' -f2- | tr -d '\r\n"')
+          fi
+          if [ -z "$SUPABASE_KEY" ] && [ -f .env ]; then
+            SUPABASE_KEY=$(grep -E '^VITE_SUPABASE_ANON_KEY=' .env | cut -d '=' -f2- | tr -d '\r\n"')
+          fi
+
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_KEY" ]; then
+            echo "Error: Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY"
+            exit 1
+          fi
+
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${SUPABASE_URL}/rest/v1/tomsmoothie_menu_items?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_KEY}")
+
+          echo "Supabase keep-alive ping HTTP status: ${HTTP_STATUS}"
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            echo "Keep-alive ping failed!"
+            exit 1
+          fi
+          echo "Supabase is awake and healthy!"
