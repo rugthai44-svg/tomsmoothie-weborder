@@ -11,8 +11,12 @@
   --primary: #ff782e;
   --primary-hover: #e55e16;
   --primary-light: #ffeade;
+  --primary-soft: #ffb28a;
+  --accent-gold: #ffb300;
+  --accent-gold-light: #fff8e1;
   --bg: #faf6f0;
-  --bg-card: #ffffff;
+  --bg-card: #fffdf9;
+  --on-primary: #fffdf9;
   --brown: #503427;
   --brown-hover: #3d261c;
   --brown-light: #8d7367;
@@ -1122,7 +1126,7 @@ header, .app-header {
   border-radius: 14px;
   border: none;
   background-color: var(--primary);
-  color: #ffffff;
+  color: var(--on-primary);
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
@@ -1342,9 +1346,8 @@ header, .app-header {
   border-radius: 999px;
   background-color: var(--success-light);
   color: var(--success);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 .mi-live-dot {
@@ -1462,7 +1465,7 @@ header, .app-header {
   right: 0;
   bottom: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--primary), #ffb300);
+  background: linear-gradient(90deg, var(--primary), var(--accent-gold));
   transform-origin: left center;
   animation: mi-toast-countdown 3500ms linear forwards;
 }

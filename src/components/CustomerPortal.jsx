@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   Flame, ShoppingBag, Clock, User, Gift, RefreshCw, 
-  AlertCircle, ShoppingCart, Bell, X,
+  AlertCircle, ShoppingCart, Bell, X, Coffee, Award, ClipboardList, Megaphone, XCircle,
   Plus, Minus, ArrowRight, CheckCircle2 
 } from 'lucide-react';
 import { ItemImage } from './ItemImage';
@@ -281,20 +281,23 @@ export const CustomerPortal = () => {
         <button 
           className={`desktop-tab-link ${activeTab === 'menu' ? 'active' : ''}`}
           onClick={() => handleSetActiveTab('menu')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          🥤 สั่งเครื่องดื่ม
+          <Coffee size={15} /> สั่งเครื่องดื่ม
         </button>
         <button 
           className={`desktop-tab-link ${activeTab === 'rewards' ? 'active' : ''}`}
           onClick={() => handleSetActiveTab('rewards')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          ⭐ สะสมแต้ม
+          <Award size={15} /> สะสมแต้ม
         </button>
         <button 
           className={`desktop-tab-link ${activeTab === 'orders' ? 'active' : ''}`}
           onClick={() => { handleSetActiveTab('orders'); setIsCheckoutOpen(false); }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          📋 ออเดอร์
+          <ClipboardList size={15} /> ออเดอร์
           {activeOrders.length > 0 && (
             <span className="nav-badge" style={{ position: 'relative', top: '0', right: '0', marginLeft: '6px' }}>{activeOrders.length}</span>
           )}
@@ -350,11 +353,10 @@ export const CustomerPortal = () => {
       {/* Live Order Status Board (show only on Orders tab, styled with rak-ui-microinteractions) */}
       {activeTab === 'orders' && activeOrders.length > 0 && (
         <div
-          className="mi-kpi-card"
           style={{
             margin: '16px 16px 0 16px',
             padding: '16px',
-            backgroundColor: '#fffdf9',
+            backgroundColor: 'var(--bg-card)',
             border: '2px solid var(--primary)',
             borderRadius: 'var(--radius-md)',
             boxShadow: 'var(--shadow-md)',
@@ -365,7 +367,7 @@ export const CustomerPortal = () => {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <h4 style={{ color: 'var(--brown)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
-              📢 บอร์ดติดตามออเดอร์ล่าสุด (Live Order Board)
+              <Megaphone size={17} color="var(--primary)" /> บอร์ดติดตามออเดอร์ล่าสุด (Live Order Board)
             </h4>
             <span className="mi-live-badge">
               <span className="mi-live-dot" />
@@ -380,16 +382,14 @@ export const CustomerPortal = () => {
           {activeOrders.map((order, orderIdx) => (
             <div
               key={order.id}
-              className="mi-kpi-card"
               style={{
-                backgroundColor: 'white',
+                backgroundColor: 'var(--bg)',
                 borderRadius: 'var(--radius-sm)',
                 padding: '12px',
                 border: '1px solid var(--border)',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '8px',
-                animationDelay: `${orderIdx * 80}ms`
+                gap: '8px'
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -413,7 +413,7 @@ export const CustomerPortal = () => {
                   right: '8%',
                   height: '3px',
                   borderRadius: '99px',
-                  background: 'linear-gradient(90deg, var(--primary), #ffb300)',
+                  background: 'linear-gradient(90deg, var(--primary), var(--accent-gold))',
                   zIndex: 2,
                   transformOrigin: 'left center',
                   transform: `scaleX(${order.order_status === 'Pending' ? 0 : order.order_status === 'Preparing' ? 0.5 : 1})`,
@@ -530,7 +530,7 @@ export const CustomerPortal = () => {
                     e.currentTarget.style.backgroundColor = 'var(--danger-light)';
                   }}
                 >
-                  🚫 ยกเลิกออเดอร์
+                  <XCircle size={15} /> ยกเลิกออเดอร์
                 </button>
               )}
             </div>
@@ -544,21 +544,23 @@ export const CustomerPortal = () => {
           <button 
             className={`tab-btn ${activeTab === 'menu' ? 'active' : ''}`}
             onClick={() => handleSetActiveTab('menu')}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
           >
-            🥤 เมนูน้ำปั่น
+            <Coffee size={15} /> เมนูน้ำปั่น
           </button>
           <button 
             className={`tab-btn ${activeTab === 'rewards' ? 'active' : ''}`}
             onClick={() => handleSetActiveTab('rewards')}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
           >
-            ⭐ สะสมแต้ม
+            <Award size={15} /> สะสมแต้ม
           </button>
           <button 
             className={`tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
             onClick={() => handleSetActiveTab('orders')}
-            style={{ position: 'relative' }}
+            style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
           >
-            📋 ออเดอร์
+            <ClipboardList size={15} /> ออเดอร์
             {activeOrders.length > 0 && (
               <span className="nav-badge" style={{ right: '6px', top: '6px' }}>{activeOrders.length}</span>
             )}

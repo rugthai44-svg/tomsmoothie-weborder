@@ -229,7 +229,7 @@ export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
                     <circle cx="12" cy="12" r="9" strokeOpacity="0.3" />
                     <path d="M12 3a9 9 0 0 1 9 9" strokeLinecap="round" />
                   </svg>
-                  <span>กำลังบันทึก...</span>
+                  <span>กำลังบันทึก…</span>
                 </>
               )}
 

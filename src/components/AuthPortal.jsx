@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { Mail, Lock, User, Phone, CheckCircle, ShieldAlert, Play, Volume2, VolumeX } from 'lucide-react';
+import { Mail, Lock, User, Phone, CheckCircle, ShieldAlert, Play, Volume2, VolumeX, ChefHat, Crown } from 'lucide-react';
 import heroVideo from '../assets/hero-video.mp4';
+import heroPoster from '../assets/hero.png';
 
 export const AuthPortal = () => {
   const { login, registerCustomer, registerAdmin, logout, loginWithGoogle, loginWithGoogleRedirect, updateUserPhone, users } = useApp();
@@ -325,6 +326,7 @@ export const AuthPortal = () => {
           >
             <video
               ref={videoRef}
+              poster={heroPoster}
               autoPlay
               loop
               muted
@@ -526,7 +528,7 @@ export const AuthPortal = () => {
                 e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
               }}
             >
-              <svg viewBox="0 0 24 24" width="18" height="18" style={{ marginRight: '8px' }}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style={{ marginRight: '8px' }}>
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
@@ -737,7 +739,7 @@ export const AuthPortal = () => {
                   e.currentTarget.style.backgroundColor = 'var(--brown-pale)';
                 }}
               >
-                🧑‍🍳 พนักงานร้าน
+                <ChefHat size={16} /> พนักงานร้าน
               </button>
               <button
                 type="button"
@@ -765,7 +767,7 @@ export const AuthPortal = () => {
                   e.currentTarget.style.backgroundColor = 'var(--brown-pale)';
                 }}
               >
-                👑 แอดมิน
+                <Crown size={16} /> แอดมิน
               </button>
             </div>
           </div>
@@ -787,10 +789,11 @@ export const AuthPortal = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                textDecoration: 'underline'
+                textDecoration: 'underline',
+                whiteSpace: 'nowrap'
               }}
             >
-              👤 กลับสู่หน้าเข้าสู่ระบบสำหรับลูกค้า
+              <User size={15} /> กลับสู่หน้าเข้าสู่ระบบสำหรับลูกค้า
             </button>
           </div>
         )}
@@ -822,7 +825,7 @@ export const AuthPortal = () => {
             margin: 0
           }}>
             <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-              <svg viewBox="0 0 24 24" width="32" height="32" style={{ marginBottom: '8px' }}>
+              <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" style={{ marginBottom: '8px' }}>
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
