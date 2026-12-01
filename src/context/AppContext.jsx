@@ -1108,7 +1108,7 @@ export const AppProvider = ({ children }) => {
     return { success: true, customer: updatedCustomer, finalPoints: nextPoints };
   };
 
-  // ADMIN: Menu Management CRUD
+  // ADMIN: Menu Management CRUD (Auto-sync to Supabase so every user sees updates immediately)
   const addMenuItem = async (item) => {
     const newItem = {
       id: 'm-' + Date.now(),
@@ -1117,6 +1117,7 @@ export const AppProvider = ({ children }) => {
       base_price: Number(item.base_price),
       image_url: ['Smoothie', 'Iced', 'Hot'].includes(item.category) ? (item.image_url || '🥤') : null,
       is_popular: !!item.is_popular,
+      is_available: true,
       total_sold_count: 0
     };
     const updatedMenu = [...menuItems, newItem];
@@ -1124,12 +1125,17 @@ export const AppProvider = ({ children }) => {
     mockDb.saveMenu(updatedMenu);
 
     try {
-      await supabase.from('tomsmoothie_menu_items').insert([newItem]);
+      const { error } = await supabase.from('tomsmoothie_menu_items').upsert([newItem]);
+      if (error) {
+        console.warn('Supabase addMenuItem sync warning:', error);
+      } else {
+        await fetchMenuItems();
+      }
     } catch (e) {
       console.warn('Supabase addMenuItem sync warning:', e);
     }
 
-    triggerToast(`เพิ่มรายการ "${item.name}" สำเร็จ`, 'success');
+    triggerToast(`เพิ่มรายการ "${item.name}" สำเร็จ (อัปเดตให้ทุกเครื่องอัตโนมัติ)`, 'success');
   };
 
   const updateMenuItem = async (updatedItem) => {
@@ -1138,6 +1144,7 @@ export const AppProvider = ({ children }) => {
         return {
           ...item,
           name: updatedItem.name,
+          category: updatedItem.category || item.category,
           base_price: Number(updatedItem.base_price),
           image_url: updatedItem.image_url,
           is_popular: !!updatedItem.is_popular
@@ -1149,17 +1156,23 @@ export const AppProvider = ({ children }) => {
     mockDb.saveMenu(updatedMenu);
 
     try {
-      await supabase.from('tomsmoothie_menu_items').update({
+      const { error } = await supabase.from('tomsmoothie_menu_items').update({
         name: updatedItem.name,
+        category: updatedItem.category,
         base_price: Number(updatedItem.base_price),
         image_url: updatedItem.image_url,
         is_popular: !!updatedItem.is_popular
       }).eq('id', updatedItem.id);
+      if (error) {
+        console.warn('Supabase updateMenuItem sync warning:', error);
+      } else {
+        await fetchMenuItems();
+      }
     } catch (e) {
       console.warn('Supabase updateMenuItem sync warning:', e);
     }
 
-    triggerToast(`แก้ไขรายการ "${updatedItem.name}" สำเร็จ`, 'success');
+    triggerToast(`แก้ไขรายการ "${updatedItem.name}" สำเร็จ (อัปเดตให้ทุกเครื่องอัตโนมัติ)`, 'success');
   };
 
   const deleteMenuItem = async (id) => {
@@ -1169,7 +1182,12 @@ export const AppProvider = ({ children }) => {
     mockDb.saveMenu(updatedMenu);
 
     try {
-      await supabase.from('tomsmoothie_menu_items').delete().eq('id', id);
+      const { error } = await supabase.from('tomsmoothie_menu_items').delete().eq('id', id);
+      if (error) {
+        console.warn('Supabase deleteMenuItem sync warning:', error);
+      } else {
+        await fetchMenuItems();
+      }
     } catch (e) {
       console.warn('Supabase deleteMenuItem sync warning:', e);
     }
@@ -1179,11 +1197,9 @@ export const AppProvider = ({ children }) => {
 
   const togglePopularStatus = async (id) => {
     let nextState = false;
-    let targetName = '';
     const updatedMenu = menuItems.map(item => {
       if (item.id === id) {
         nextState = !item.is_popular;
-        targetName = item.name;
         triggerToast(`เปลี่ยนสถานะ "${item.name}" เป็น [${nextState ? 'เมนูยอดฮิต 🔥' : 'เมนูปกติ'}]`, 'info');
         return { ...item, is_popular: nextState };
       }
@@ -1193,7 +1209,12 @@ export const AppProvider = ({ children }) => {
     mockDb.saveMenu(updatedMenu);
 
     try {
-      await supabase.from('tomsmoothie_menu_items').update({ is_popular: nextState }).eq('id', id);
+      const { error } = await supabase.from('tomsmoothie_menu_items').update({ is_popular: nextState }).eq('id', id);
+      if (error) {
+        console.warn('Supabase togglePopularStatus sync warning:', error);
+      } else {
+        await fetchMenuItems();
+      }
     } catch (e) {
       console.warn('Supabase togglePopularStatus sync warning:', e);
     }

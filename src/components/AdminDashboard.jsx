@@ -578,14 +578,6 @@ export const AdminDashboard = () => {
             </h4>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
               <button
-                onClick={handleSyncClick}
-                className="btn btn-secondary"
-                style={{ width: 'auto', padding: '8px 14px', fontSize: '0.8rem', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}
-                title="ส่งข้อมูลเมนูและรูปภาพจากเครื่องนี้ขึ้น Supabase Cloud ให้ทุกเครื่องเห็นตรงกัน"
-              >
-                <CloudUpload size={14} /> ซิงค์เมนูขึ้น Supabase
-              </button>
-              <button
                 onClick={handleExportMenu}
                 className="btn btn-outline"
                 style={{ width: 'auto', padding: '8px 14px', fontSize: '0.8rem', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}
