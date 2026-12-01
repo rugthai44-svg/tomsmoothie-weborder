@@ -590,11 +590,11 @@ export const AdminDashboard = () => {
                 <Download size={14} /> นำเข้าเมนู
               </button>
               <button
-                onClick={() => handleOpenMenuModal(null)}
+                onClick={() => handleOpenMenuModal(null, 'Smoothie')}
                 className="btn btn-primary"
                 style={{ width: 'auto', padding: '8px 16px', fontSize: '0.8rem', borderRadius: '10px' }}
               >
-                <Plus size={14} /> เพิ่มเครื่องดื่ม/ท็อปปิ้งใหม่
+                <Plus size={14} /> เพิ่มเครื่องดื่มใหม่
               </button>
             </div>
           </div>
