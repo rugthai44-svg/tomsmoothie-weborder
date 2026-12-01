@@ -143,8 +143,19 @@ export const AppProvider = ({ children }) => {
     return false;
   };
 
+  // Helper: Always read fresh active user (avoids stale closure in Realtime & polling intervals)
+  const getActiveUser = (explicitUser = null) => {
+    if (explicitUser) return explicitUser;
+    try {
+      const raw = localStorage.getItem('tomsmoothie_current_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
   // 3. Fetch Orders (with nested items)
-  const fetchOrders = async (targetUser = currentUser) => {
+  const fetchOrders = async (targetUser = null) => {
     try {
       let query = supabase
         .from('tomsmoothie_orders')
@@ -154,16 +165,9 @@ export const AppProvider = ({ children }) => {
         `)
         .order('created_at', { ascending: false });
 
-      // Determine active user (isolate customer data)
-      const activeUser = targetUser || (function() {
-        try {
-          return JSON.parse(localStorage.getItem('tomsmoothie_current_user') || 'null');
-        } catch (e) {
-          return null;
-        }
-      })();
+      const activeUser = getActiveUser(targetUser);
 
-      // If user is a customer, fetch only their own orders
+      // If user is a customer, fetch only their own orders; Staff & Admin always get all orders
       if (activeUser && activeUser.role === 'CUSTOMER') {
         query = query.eq('customer_id', activeUser.id);
       }
@@ -182,23 +186,16 @@ export const AppProvider = ({ children }) => {
   };
 
   // 4. Fetch Point Transactions
-  const fetchTransactions = async (targetUser = currentUser) => {
+  const fetchTransactions = async (targetUser = null) => {
     try {
       let query = supabase
         .from('tomsmoothie_point_transactions')
         .select('*')
         .order('created_at', { ascending: false });
 
-      // Determine active user (isolate customer data)
-      const activeUser = targetUser || (function() {
-        try {
-          return JSON.parse(localStorage.getItem('tomsmoothie_current_user') || 'null');
-        } catch (e) {
-          return null;
-        }
-      })();
+      const activeUser = getActiveUser(targetUser);
 
-      // If user is a customer, fetch only their own point transactions
+      // If user is a customer, fetch only their own point transactions; Staff & Admin get all
       if (activeUser && activeUser.role === 'CUSTOMER') {
         query = query.eq('customer_id', activeUser.id);
       }
