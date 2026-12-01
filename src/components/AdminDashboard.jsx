@@ -95,22 +95,50 @@ export const AdminDashboard = () => {
   const [staffName, setStaffName] = useState('');
   const [staffPhone, setStaffPhone] = useState('');
 
-  // Analytics Math
+  // Analytics Math (100% real date-filtered revenue from completed orders & daily closings)
+  const toLocalDateKey = (dateInput) => {
+    if (!dateInput) return '';
+    // If already YYYY-MM-DD (e.g. close_date), return directly
+    if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+      return dateInput;
+    }
+    const d = new Date(dateInput);
+    if (Number.isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  const now = new Date();
+  const todayKey = toLocalDateKey(now);
+  const currentYear = now.getFullYear();
+  const currentMonthPrefix = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+  // 7-day window (last 7 days including today)
+  const sevenDaysAgo = new Date(now);
+  sevenDaysAgo.setDate(now.getDate() - 6);
+  const weekStartKey = toLocalDateKey(sevenDaysAgo);
+
   const completedOrders = orders.filter(o => o.order_status === 'Completed');
 
-  // Base revenue from completed orders plus revenue from submitted daily closings
-  const closingsRevenue = (dailyClosings || []).reduce((sum, c) => sum + c.total_revenue, 0);
-  const totalRevenue = completedOrders.reduce((sum, o) => sum + o.total_price, 0) + closingsRevenue;
+  const sumRevenueByPredicate = (datePred) => {
+    const orderSum = completedOrders
+      .filter(o => datePred(toLocalDateKey(o.created_at)))
+      .reduce((sum, o) => sum + (Number(o.total_price) || 0), 0);
+    const closingSum = (dailyClosings || [])
+      .filter(c => datePred(toLocalDateKey(c.close_date || c.created_at)))
+      .reduce((sum, c) => sum + (Number(c.total_revenue) || 0), 0);
+    return orderSum + closingSum;
+  };
 
-  // Total cups and free drinks from closings
-  const closingsFreeCups = (dailyClosings || []).reduce((sum, c) => sum + c.free_cups_redeemed, 0);
+  const revenueDaily = sumRevenueByPredicate(k => k === todayKey);
+  const revenueWeekly = sumRevenueByPredicate(k => k >= weekStartKey && k <= todayKey);
+  const revenueMonthly = sumRevenueByPredicate(k => k.startsWith(currentMonthPrefix));
+
+  // Total free drinks redeemed
+  const closingsFreeCups = (dailyClosings || []).reduce((sum, c) => sum + (Number(c.free_cups_redeemed) || 0), 0);
   const freeDrinksRedeemed = completedOrders.filter(o => o.is_redeemed_free_cup).length + closingsFreeCups;
-
-  // Simulated ranges based on base sales
-  const revenueDaily = totalRevenue + 130; // base + mock active
-  const revenueWeekly = revenueDaily * 6;
-  const revenueMonthly = revenueWeekly * 4.3;
-  const revenueYearly = revenueMonthly * 12;
 
   // Best selling calculations
   const smoothies = menuItems.filter(item => ['Smoothie', 'Iced', 'Hot'].includes(item.category));
@@ -270,17 +298,17 @@ export const AdminDashboard = () => {
                 <AnimatedCounter value={Math.round(revenueDaily)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--success)', fontWeight: 600 }}>
-                ยอดพรีออเดอร์ร้านน้ำปั่นวันนี้
+                ยอดขายจริงประจำวันที่ {now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
             </div>
 
             <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--warning)', margin: 0, animationDelay: '70ms' }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้สัปดาห์นี้ (Weekly)</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้สัปดาห์นี้ (7 วันล่าสุด)</span>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
                 <AnimatedCounter value={Math.round(revenueWeekly)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                คำนวณฐาน 6 วันทำการต่อสัปดาห์
+                รวมยอดขายจริงย้อนหลัง 7 วันถึงวันนี้
               </span>
             </div>
 
@@ -290,7 +318,7 @@ export const AdminDashboard = () => {
                 <AnimatedCounter value={Math.round(revenueMonthly)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                คาดการณ์จากอัตราเฉลี่ยรอบเดือน
+                ยอดขายจริงประจำเดือน {now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}
               </span>
             </div>
 
@@ -444,25 +472,23 @@ export const AdminDashboard = () => {
 
           {/* Monthly Revenue Chart (#26 Staggered Rising Bar Chart + Spotlight Hover) */}
           {(() => {
-            const monthlyData = [
-              { month: 'ม.ค.', sales: 5400 },
-              { month: 'ก.พ.', sales: 5900 },
-              { month: 'มี.ค.', sales: 6200 },
-              { month: 'เม.ย.', sales: 7500 },
-              { month: 'พ.ค.', sales: 6800 },
-              { month: 'มิ.ย.', sales: 5700 },
-              { month: 'ก.ค.', sales: 6300 },
-              { month: 'ส.ค.', sales: Math.round(revenueMonthly) },
-            ];
-            const rawMax = Math.max(8000, ...monthlyData.map(m => m.sales));
-            const chartMax = Math.ceil(rawMax / 2000) * 2000;
+            const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const monthlyData = thaiMonths.map((label, idx) => {
+              const prefix = `${currentYear}-${String(idx + 1).padStart(2, '0')}`;
+              return {
+                month: label,
+                sales: Math.round(sumRevenueByPredicate(k => k.startsWith(prefix)))
+              };
+            });
+            const rawMax = Math.max(2000, ...monthlyData.map(m => m.sales));
+            const chartMax = Math.ceil(rawMax / 1000) * 1000;
             const yTicks = [chartMax, Math.round(chartMax * 0.75), Math.round(chartMax * 0.5), Math.round(chartMax * 0.25), 0];
 
             return (
               <div className="card" style={{ marginTop: '20px', margin: '20px 0 0 0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '8px' }}>
                   <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <BarChart2 size={16} color="var(--primary)" /> กราฟสรุปยอดขายรายเดือน (ปี 2026)
+                    <BarChart2 size={16} color="var(--primary)" /> กราฟสรุปยอดขายรายเดือน (ปี {currentYear})
                   </h4>
                   {hoveredBarIndex !== null && monthlyData[hoveredBarIndex] && (
                     <span style={{
@@ -523,7 +549,7 @@ export const AdminDashboard = () => {
                   {/* Bars */}
                   <div style={{ display: 'flex', justifyContent: 'space-around', width: '100%', height: '100%', zIndex: 1, alignItems: 'flex-end' }}>
                     {monthlyData.map((d, index) => {
-                      const heightPercent = Math.max(4, Math.min(100, (d.sales / chartMax) * 100));
+                      const heightPercent = d.sales > 0 ? Math.max(4, Math.min(100, (d.sales / chartMax) * 100)) : 1.5;
                       const isHovered = hoveredBarIndex === index;
                       const isDimmed = hoveredBarIndex !== null && !isHovered;
                       return (
@@ -531,7 +557,7 @@ export const AdminDashboard = () => {
                           display: 'flex',
                           flexDirection: 'column',
                           alignItems: 'center',
-                          width: '10%',
+                          width: '7.5%',
                           height: '100%',
                           justifyContent: 'flex-end',
                           position: 'relative'
@@ -603,7 +629,7 @@ export const AdminDashboard = () => {
                 </div>
 
                 <div style={{ marginTop: '24px', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'right' }}>
-                  * ข้อมูลของเดือน สิงหาคม คำนวณแบบพลวัตจากยอดขายจริงในปัจจุบัน (แตะหรือชี้ที่แท่งกราฟเพื่อดูยอด)
+                  * คำนวณจากยอดขายจริงของออเดอร์ที่เสร็จสิ้นและยอดปิดกะรายวันในปี {currentYear} (แตะหรือชี้ที่แท่งกราฟเพื่อดูยอด)
                 </div>
               </div>
             );
