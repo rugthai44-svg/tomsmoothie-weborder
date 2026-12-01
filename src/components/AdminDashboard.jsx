@@ -7,6 +7,7 @@ import {
   Percent, Image as ImageIcon, Upload, CloudUpload, Copy, Download, ExternalLink, X
 } from 'lucide-react';
 import { ItemImage } from './ItemImage';
+import { PointsAdjustModal } from './PointsAdjustModal';
 import { mockDb } from '../mockDb';
 
 export const AdminDashboard = () => {
@@ -54,6 +55,7 @@ export const AdminDashboard = () => {
   const [menuFormPrice, setMenuFormPrice] = useState(0);
   const [menuFormEmoji, setMenuFormEmoji] = useState('🥤');
   const [isSqlModalOpen, setIsSqlModalOpen] = useState(false);
+  const [pointsModalCustomer, setPointsModalCustomer] = useState(null);
 
   const handleSyncClick = async () => {
     const res = await syncMenuToCloud();
@@ -958,17 +960,7 @@ export const AdminDashboard = () => {
                           <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
                             <button
                               type="button"
-                              onClick={() => {
-                                const pointsStr = prompt(`ป้อนจำนวนแต้มสะสมใหม่สำหรับคุณ ${cust.full_name} (ปัจจุบันมี ${cust.current_points} แต้ม):`, cust.current_points);
-                                if (pointsStr !== null) {
-                                  const pts = Number(pointsStr);
-                                  if (!isNaN(pts) && pts >= 0) {
-                                    updateCustomerPoints(cust.id, pts);
-                                  } else {
-                                    alert('กรุณากรอกแต้มเป็นตัวเลขบวกที่ถูกต้อง');
-                                  }
-                                }
-                              }}
+                              onClick={() => setPointsModalCustomer(cust)}
                               className="btn btn-outline"
                               style={{ width: 'auto', padding: '6px 12px', fontSize: '0.75rem', borderRadius: '6px' }}
                             >
@@ -1267,6 +1259,15 @@ END $$;`;
             </div>
           </div>
         </div>
+      )}
+
+      {/* Points Adjust Modal (rak-ui-microinteractions) */}
+      {pointsModalCustomer && (
+        <PointsAdjustModal
+          customer={pointsModalCustomer}
+          onClose={() => setPointsModalCustomer(null)}
+          onSave={updateCustomerPoints}
+        />
       )}
 
     </div>

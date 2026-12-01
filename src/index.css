@@ -926,3 +926,292 @@ header, .app-header {
   }
 }
 
+
+/* ============================================================================
+   UI Micro-Interactions (rak-ui-microinteractions: GPU-Only, 44px, Reduced Motion)
+   ============================================================================ */
+@keyframes mi-modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mi-modal-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* #06 Odometer Stepper roll */
+@keyframes mi-odometer-up {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mi-odometer-down {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* #22 Error Shake */
+@keyframes mi-error-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 0, 0); }
+  40% { transform: translate3d(6px, 0, 0); }
+  60% { transform: translate3d(-4px, 0, 0); }
+  80% { transform: translate3d(4px, 0, 0); }
+}
+
+/* #13 Gradient Spinner */
+@keyframes mi-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* #21 Self-Drawing Success Checkmark */
+@keyframes mi-check-circle {
+  from { stroke-dashoffset: 63; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes mi-check-mark {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes mi-success-pop {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.mi-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(45, 28, 21, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 2000;
+  animation: mi-modal-backdrop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mi-modal-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--bg-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  padding: 24px;
+  animation: mi-modal-card-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mi-stepper-btn {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background-color: var(--bg);
+  color: var(--brown);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, border-color 150ms ease;
+}
+
+.mi-stepper-btn:hover:not(:disabled) {
+  background-color: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.mi-stepper-btn:active:not(:disabled) {
+  transform: scale(0.88);
+}
+
+.mi-stepper-btn:focus-visible,
+.mi-chip-btn:focus-visible,
+.mi-save-btn:focus-visible,
+.mi-close-btn:focus-visible,
+.mi-stepper-input:focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.mi-stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mi-stepper-input {
+  width: 100%;
+  min-height: 52px;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--brown);
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--font-family);
+}
+
+.mi-roll-up {
+  animation: mi-odometer-up 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mi-roll-down {
+  animation: mi-odometer-down 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mi-shake {
+  animation: mi-error-shake 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mi-chip-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background-color: var(--bg-card);
+  color: var(--brown);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.mi-chip-btn:hover {
+  background-color: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+.mi-chip-btn:active {
+  transform: scale(0.92);
+}
+
+.mi-save-btn {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 14px;
+  border: none;
+  background-color: var(--primary);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease, opacity 150ms ease;
+}
+
+.mi-save-btn:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+
+.mi-save-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.mi-save-btn:disabled {
+  cursor: default;
+}
+
+.mi-save-btn.is-success {
+  background-color: var(--success);
+  animation: mi-success-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mi-close-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--brown-light);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.mi-close-btn:hover {
+  background-color: var(--brown-pale);
+  color: var(--brown);
+}
+
+.mi-close-btn:active {
+  transform: scale(0.9);
+}
+
+.mi-spinner {
+  animation: mi-spin 700ms linear infinite;
+}
+
+.mi-check-svg circle {
+  stroke-dasharray: 63;
+  stroke-dashoffset: 63;
+  animation: mi-check-circle 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mi-check-svg path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: mi-check-mark 240ms cubic-bezier(0.22, 1, 0.36, 1) 160ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-backdrop,
+  .mi-modal-card,
+  .mi-roll-up,
+  .mi-roll-down,
+  .mi-shake,
+  .mi-save-btn.is-success,
+  .mi-spinner,
+  .mi-check-svg circle,
+  .mi-check-svg path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .mi-stepper-btn,
+  .mi-chip-btn,
+  .mi-save-btn,
+  .mi-close-btn {
+    transition: none !important;
+  }
+  .mi-stepper-btn:active,
+  .mi-chip-btn:active,
+  .mi-save-btn:active,
+  .mi-close-btn:active {
+    transform: none !important;
+  }
+}
