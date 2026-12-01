@@ -244,8 +244,8 @@ export const CustomerPortal = () => {
         </div>
       </div>
 
-      {/* Live Order Status Board */}
-      {activeOrders.length > 0 && (
+      {/* Live Order Status Board (show only on Orders tab) */}
+      {activeTab === 'orders' && activeOrders.length > 0 && (
         <div style={{
           margin: '16px 16px 0 16px',
           padding: '16px',
