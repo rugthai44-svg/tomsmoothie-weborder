@@ -116,6 +116,12 @@ export const AdminDashboard = () => {
   const [selectedDate, setSelectedDate] = useState(() => toLocalDateKey(new Date()));
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
+  const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
+
+  const isFilteringPast =
+    selectedDate !== todayKey ||
+    selectedMonth !== now.getMonth() + 1 ||
+    selectedYear !== now.getFullYear();
 
   const handleSelectDate = (dateStr) => {
     if (!dateStr) return;
@@ -327,91 +333,47 @@ export const AdminDashboard = () => {
       {/* ================= ADMIN TAB: SALES & ANALYTICS ================= */}
       {adminTab === 'analytics' && (
         <div>
-          {/* Historical Date / Month / Year Filter Bar */}
-          <div
-            className="card"
-            style={{
-              margin: '0 0 18px 0',
-              padding: '14px 18px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--brown)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <Calendar size={15} color="var(--primary)" /> ดูยอดขายย้อนหลัง:
-              </span>
-
-              {/* Date Picker */}
-              <input
-                type="date"
-                className="form-input"
-                value={selectedDate}
-                onChange={(e) => handleSelectDate(e.target.value)}
-                aria-label="เลือกวันที่ต้องการดูยอดขาย"
-                style={{ width: 'auto', minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem', margin: 0 }}
-              />
-
-              {/* Month Picker */}
-              <select
-                className="form-input"
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                aria-label="เลือกเดือนที่ต้องการดูยอดขาย"
-                style={{ width: 'auto', minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem', margin: 0, appearance: 'auto' }}
-              >
-                {thaiFullMonths.map((name, idx) => (
-                  <option key={name} value={idx + 1}>เดือน{name}</option>
-                ))}
-              </select>
-
-              {/* Year Picker */}
-              <select
-                className="form-input"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(Number(e.target.value))}
-                aria-label="เลือกปีที่ต้องการดูยอดขาย"
-                style={{ width: 'auto', minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem', margin: 0, appearance: 'auto' }}
-              >
-                {availableYears.map((yr) => (
-                  <option key={yr} value={yr}>ปี {yr + 543} ({yr})</option>
-                ))}
-              </select>
-
-              {(selectedDate !== todayKey || selectedMonth !== now.getMonth() + 1 || selectedYear !== now.getFullYear()) && (
-                <button
-                  type="button"
-                  onClick={handleResetToToday}
-                  className="mi-chip-btn"
-                  style={{ minHeight: '40px', padding: '0 14px', fontSize: '0.78rem' }}
-                >
-                  กลับไปวันนี้
-                </button>
-              )}
-            </div>
-
-            <div style={{
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              color: 'var(--brown)',
-              backgroundColor: 'var(--brown-pale)',
-              padding: '6px 12px',
-              borderRadius: '999px',
-              fontVariantNumeric: 'tabular-nums'
-            }}>
-              ยอดสะสมทั้งหมด: <span style={{ color: 'var(--primary-hover)' }}><AnimatedCounter value={Math.round(revenueAllTime)} prefix="฿" /></span>
-            </div>
-          </div>
-
           {/* Revenue metrics row (#25 KPI Counter + Staggered Lift Cards) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
             <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--primary)', margin: 0, animationDelay: '0ms' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>
                 <span>{selectedDate === todayKey ? 'รายได้วันนี้ (วันนี้)' : 'รายได้รายวัน (วันที่เลือก)'}</span>
-                <Calendar size={14} />
+                <button
+                  type="button"
+                  onClick={() => setIsDateFilterOpen(true)}
+                  title="เลือกดูยอดขายย้อนหลัง (วัน / เดือน / ปี)"
+                  aria-label="เลือกดูยอดขายย้อนหลัง"
+                  style={{
+                    position: 'relative',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '10px',
+                    border: `1.5px solid ${isFilteringPast ? 'var(--primary)' : 'var(--border)'}`,
+                    backgroundColor: isFilteringPast ? 'var(--primary-light)' : 'var(--bg)',
+                    color: isFilteringPast ? 'var(--primary)' : 'var(--brown-light)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, border-color 150ms ease'
+                  }}
+                >
+                  <Calendar size={15} strokeWidth={2} />
+                  {isFilteringPast && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: '-3px',
+                        right: '-3px',
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '50%',
+                        backgroundColor: 'var(--primary)',
+                        border: '1.5px solid #fff'
+                      }}
+                    />
+                  )}
+                </button>
               </div>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
                 <AnimatedCounter value={Math.round(revenueDaily)} prefix="฿" />
@@ -1506,6 +1468,120 @@ END $$;`;
           onClose={() => setPointsModalCustomer(null)}
           onSave={updateCustomerPoints}
         />
+      )}
+
+      {/* Historical Date / Month / Year Filter Modal (triggered by Calendar icon) */}
+      {isDateFilterOpen && (
+        <div
+          className="mi-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="date-filter-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsDateFilterOpen(false);
+          }}
+        >
+          <div className="mi-modal-card" style={{ maxWidth: '400px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '12px',
+                  backgroundColor: 'var(--primary-light)',
+                  color: 'var(--primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <Calendar size={20} strokeWidth={2} />
+                </div>
+                <div>
+                  <h3 id="date-filter-modal-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--brown)' }}>
+                    เลือกดูยอดขายย้อนหลัง
+                  </h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    ยอดสะสมทั้งหมด: <strong style={{ color: 'var(--primary-hover)' }}>฿{Math.round(revenueAllTime).toLocaleString('th-TH')}</strong>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="mi-close-btn"
+                onClick={() => setIsDateFilterOpen(false)}
+                aria-label="ปิดหน้าต่าง"
+              >
+                <X size={18} strokeWidth={2} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="form-group" style={{ margin: 0 }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--brown)' }}>เลือกวันที่ (รายวัน & รอบ 7 วัน)</label>
+                <input
+                  type="date"
+                  className="form-input"
+                  value={selectedDate}
+                  onChange={(e) => handleSelectDate(e.target.value)}
+                  style={{ minHeight: '44px' }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--brown)' }}>เลือกเดือน</label>
+                  <select
+                    className="form-input"
+                    value={selectedMonth}
+                    onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                    style={{ minHeight: '44px', appearance: 'auto' }}
+                  >
+                    {thaiFullMonths.map((name, idx) => (
+                      <option key={name} value={idx + 1}>{name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group" style={{ margin: 0 }}>
+                  <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--brown)' }}>เลือกปี</label>
+                  <select
+                    className="form-input"
+                    value={selectedYear}
+                    onChange={(e) => setSelectedYear(Number(e.target.value))}
+                    style={{ minHeight: '44px', appearance: 'auto' }}
+                  >
+                    {availableYears.map((yr) => (
+                      <option key={yr} value={yr}>{yr + 543} ({yr})</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleResetToToday();
+                    setIsDateFilterOpen(false);
+                  }}
+                  className="mi-chip-btn"
+                  style={{ flex: 1, minHeight: '46px', borderRadius: '14px' }}
+                >
+                  กลับไปวันนี้
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsDateFilterOpen(false)}
+                  className="mi-save-btn"
+                  style={{ flex: 1, minHeight: '46px' }}
+                >
+                  ดูยอดขายช่วงนี้
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>
