@@ -103,7 +103,7 @@ export const AdminDashboard = () => {
   const maxSoldVal = sortedSellers.length > 0 ? sortedSellers[0].total_sold_count : 1;
 
   // Form submit handlers
-  const handleOpenMenuModal = (item = null) => {
+  const handleOpenMenuModal = (item = null, defaultCategory = 'Smoothie') => {
     if (item) {
       setEditingItem(item);
       setMenuFormName(item.name);
@@ -113,8 +113,8 @@ export const AdminDashboard = () => {
     } else {
       setEditingItem(null);
       setMenuFormName('');
-      setMenuFormCategory('Smoothie');
-      setMenuFormPrice(50);
+      setMenuFormCategory(defaultCategory);
+      setMenuFormPrice(defaultCategory === 'Topping' ? 10 : 50);
       setMenuFormEmoji('🥤');
     }
     setIsMenuModalOpen(true);
@@ -679,9 +679,19 @@ export const AdminDashboard = () => {
 
             {/* 2. TOPPINGS TABLE */}
             <div className="card" style={{ padding: '16px 20px', margin: 0 }}>
-              <h5 style={{ color: 'var(--brown)', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: '12px' }}>
-                🍒 รายการท็อปปิ้งเพิ่มเติม (Toppings)
-              </h5>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+                <h5 style={{ color: 'var(--brown)', fontSize: '0.9rem', fontWeight: 'bold', margin: 0 }}>
+                  🍒 รายการท็อปปิ้งเพิ่มเติม (Toppings)
+                </h5>
+                <button
+                  type="button"
+                  onClick={() => handleOpenMenuModal(null, 'Topping')}
+                  className="btn btn-primary"
+                  style={{ width: 'auto', padding: '6px 14px', fontSize: '0.78rem', borderRadius: '10px' }}
+                >
+                  <Plus size={14} /> เพิ่มท็อปปิ้งใหม่
+                </button>
+              </div>
 
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.8rem' }}>
