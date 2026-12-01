@@ -31,9 +31,19 @@ export const AppProvider = ({ children }) => {
   // 1. Fetch Users from Supabase (Exclude password_hash for security)
   const fetchUsers = async () => {
     try {
-      const { data: dbUsers, error: usersErr } = await supabase
+      let { data: dbUsers, error: usersErr } = await supabase
         .from('tomsmoothie_users')
-        .select('id, full_name, email, phone, phone_number, role, member_code, current_points, is_active, created_at, auth_provider, google_id');
+        .select('id, full_name, email, phone, role, member_code, current_points, is_active, created_at, auth_provider, google_id');
+
+      // Fallback to core columns if optional columns (auth_provider, google_id) do not exist in schema
+      if (usersErr) {
+        console.warn('Supabase fetchUsers extended columns warning, retrying core columns:', usersErr.message);
+        const fallbackRes = await supabase
+          .from('tomsmoothie_users')
+          .select('id, full_name, email, phone, role, member_code, current_points, is_active, created_at');
+        dbUsers = fallbackRes.data;
+        usersErr = fallbackRes.error;
+      }
 
       if (!usersErr && dbUsers && dbUsers.length > 0) {
         const normalizedDbUsers = dbUsers.map(u => ({
@@ -61,6 +71,16 @@ export const AppProvider = ({ children }) => {
       }
     } catch (err) {
       console.warn('Supabase fetchUsers warning:', err);
+    }
+
+    // Fallback to local mockDb if Supabase fetch fails so UI is never stuck empty
+    const localUsers = mockDb.getUsers().map(u => {
+      const safe = { ...u };
+      delete safe.password_hash;
+      return safe;
+    });
+    if (localUsers.length > 0) {
+      setUsers(localUsers);
     }
     return false;
   };
