@@ -112,13 +112,36 @@ export const AdminDashboard = () => {
 
   const now = new Date();
   const todayKey = toLocalDateKey(now);
-  const currentYear = now.getFullYear();
-  const currentMonthPrefix = `${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
-  // 7-day window (last 7 days including today)
-  const sevenDaysAgo = new Date(now);
-  sevenDaysAgo.setDate(now.getDate() - 6);
-  const weekStartKey = toLocalDateKey(sevenDaysAgo);
+  const [selectedDate, setSelectedDate] = useState(() => toLocalDateKey(new Date()));
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
+
+  const handleSelectDate = (dateStr) => {
+    if (!dateStr) return;
+    setSelectedDate(dateStr);
+    const [y, m] = dateStr.split('-').map(Number);
+    if (y && m) {
+      setSelectedYear(y);
+      setSelectedMonth(m);
+    }
+  };
+
+  const handleResetToToday = () => {
+    const t = new Date();
+    setSelectedDate(toLocalDateKey(t));
+    setSelectedMonth(t.getMonth() + 1);
+    setSelectedYear(t.getFullYear());
+  };
+
+  const selectedDateObj = new Date(`${selectedDate}T00:00:00`);
+  const validSelectedDateObj = Number.isNaN(selectedDateObj.getTime()) ? now : selectedDateObj;
+  const selectedMonthPrefix = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
+
+  // 7-day window ending on selectedDate
+  const sevenDaysBeforeSelected = new Date(validSelectedDateObj);
+  sevenDaysBeforeSelected.setDate(validSelectedDateObj.getDate() - 6);
+  const weekStartKey = toLocalDateKey(sevenDaysBeforeSelected);
 
   const completedOrders = orders.filter(o => o.order_status === 'Completed');
 
@@ -132,9 +155,26 @@ export const AdminDashboard = () => {
     return orderSum + closingSum;
   };
 
-  const revenueDaily = sumRevenueByPredicate(k => k === todayKey);
-  const revenueWeekly = sumRevenueByPredicate(k => k >= weekStartKey && k <= todayKey);
-  const revenueMonthly = sumRevenueByPredicate(k => k.startsWith(currentMonthPrefix));
+  const revenueDaily = sumRevenueByPredicate(k => k === selectedDate);
+  const revenueWeekly = sumRevenueByPredicate(k => k >= weekStartKey && k <= selectedDate);
+  const revenueMonthly = sumRevenueByPredicate(k => k.startsWith(selectedMonthPrefix));
+  const revenueAllTime = sumRevenueByPredicate(() => true);
+
+  // Build available years dropdown from real records + current/previous year
+  const availableYears = Array.from(
+    new Set([
+      now.getFullYear(),
+      now.getFullYear() - 1,
+      selectedYear,
+      ...completedOrders.map(o => Number(toLocalDateKey(o.created_at).slice(0, 4))).filter(Boolean),
+      ...(dailyClosings || []).map(c => Number(toLocalDateKey(c.close_date || c.created_at).slice(0, 4))).filter(Boolean)
+    ])
+  ).sort((a, b) => b - a);
+
+  const thaiFullMonths = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+  ];
 
   // Total free drinks redeemed
   const closingsFreeCups = (dailyClosings || []).reduce((sum, c) => sum + (Number(c.free_cups_redeemed) || 0), 0);
@@ -287,38 +327,117 @@ export const AdminDashboard = () => {
       {/* ================= ADMIN TAB: SALES & ANALYTICS ================= */}
       {adminTab === 'analytics' && (
         <div>
+          {/* Historical Date / Month / Year Filter Bar */}
+          <div
+            className="card"
+            style={{
+              margin: '0 0 18px 0',
+              padding: '14px 18px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--brown)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Calendar size={15} color="var(--primary)" /> ดูยอดขายย้อนหลัง:
+              </span>
+
+              {/* Date Picker */}
+              <input
+                type="date"
+                className="form-input"
+                value={selectedDate}
+                onChange={(e) => handleSelectDate(e.target.value)}
+                aria-label="เลือกวันที่ต้องการดูยอดขาย"
+                style={{ width: 'auto', minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem', margin: 0 }}
+              />
+
+              {/* Month Picker */}
+              <select
+                className="form-input"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                aria-label="เลือกเดือนที่ต้องการดูยอดขาย"
+                style={{ width: 'auto', minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem', margin: 0, appearance: 'auto' }}
+              >
+                {thaiFullMonths.map((name, idx) => (
+                  <option key={name} value={idx + 1}>เดือน{name}</option>
+                ))}
+              </select>
+
+              {/* Year Picker */}
+              <select
+                className="form-input"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                aria-label="เลือกปีที่ต้องการดูยอดขาย"
+                style={{ width: 'auto', minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem', margin: 0, appearance: 'auto' }}
+              >
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>ปี {yr + 543} ({yr})</option>
+                ))}
+              </select>
+
+              {(selectedDate !== todayKey || selectedMonth !== now.getMonth() + 1 || selectedYear !== now.getFullYear()) && (
+                <button
+                  type="button"
+                  onClick={handleResetToToday}
+                  className="mi-chip-btn"
+                  style={{ minHeight: '40px', padding: '0 14px', fontSize: '0.78rem' }}
+                >
+                  กลับไปวันนี้
+                </button>
+              )}
+            </div>
+
+            <div style={{
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              color: 'var(--brown)',
+              backgroundColor: 'var(--brown-pale)',
+              padding: '6px 12px',
+              borderRadius: '999px',
+              fontVariantNumeric: 'tabular-nums'
+            }}>
+              ยอดสะสมทั้งหมด: <span style={{ color: 'var(--primary-hover)' }}><AnimatedCounter value={Math.round(revenueAllTime)} prefix="฿" /></span>
+            </div>
+          </div>
+
           {/* Revenue metrics row (#25 KPI Counter + Staggered Lift Cards) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
             <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--primary)', margin: 0, animationDelay: '0ms' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>
-                <span>รายได้วันนี้ (วันนี้)</span>
+                <span>{selectedDate === todayKey ? 'รายได้วันนี้ (วันนี้)' : 'รายได้รายวัน (วันที่เลือก)'}</span>
                 <Calendar size={14} />
               </div>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
                 <AnimatedCounter value={Math.round(revenueDaily)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--success)', fontWeight: 600 }}>
-                ยอดขายจริงประจำวันที่ {now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
+                ยอดขายจริงประจำวันที่ {validSelectedDateObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
             </div>
 
             <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--warning)', margin: 0, animationDelay: '70ms' }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้สัปดาห์นี้ (7 วันล่าสุด)</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้รอบสัปดาห์ (7 วัน)</span>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
                 <AnimatedCounter value={Math.round(revenueWeekly)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                รวมยอดขายจริงย้อนหลัง 7 วันถึงวันนี้
+                ย้อนหลัง 7 วันถึง {validSelectedDateObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}
               </span>
             </div>
 
             <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--info)', margin: 0, animationDelay: '140ms' }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้เดือนนี้ (Monthly)</span>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้รายเดือน (Monthly)</span>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
                 <AnimatedCounter value={Math.round(revenueMonthly)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                ยอดขายจริงประจำเดือน {now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}
+                ยอดขายจริงเดือน {thaiFullMonths[selectedMonth - 1]} {selectedYear + 543}
               </span>
             </div>
 
@@ -474,7 +593,7 @@ export const AdminDashboard = () => {
           {(() => {
             const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
             const monthlyData = thaiMonths.map((label, idx) => {
-              const prefix = `${currentYear}-${String(idx + 1).padStart(2, '0')}`;
+              const prefix = `${selectedYear}-${String(idx + 1).padStart(2, '0')}`;
               return {
                 month: label,
                 sales: Math.round(sumRevenueByPredicate(k => k.startsWith(prefix)))
@@ -488,7 +607,7 @@ export const AdminDashboard = () => {
               <div className="card" style={{ marginTop: '20px', margin: '20px 0 0 0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '8px' }}>
                   <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <BarChart2 size={16} color="var(--primary)" /> กราฟสรุปยอดขายรายเดือน (ปี {currentYear})
+                    <BarChart2 size={16} color="var(--primary)" /> กราฟสรุปยอดขายรายเดือน (ปี {selectedYear + 543} / {selectedYear})
                   </h4>
                   {hoveredBarIndex !== null && monthlyData[hoveredBarIndex] && (
                     <span style={{
@@ -575,7 +694,10 @@ export const AdminDashboard = () => {
                               className="mi-chart-bar"
                               onMouseEnter={() => setHoveredBarIndex(index)}
                               onMouseLeave={() => setHoveredBarIndex(null)}
-                              onClick={() => setHoveredBarIndex(isHovered ? null : index)}
+                              onClick={() => {
+                                setHoveredBarIndex(isHovered ? null : index);
+                                setSelectedMonth(index + 1);
+                              }}
                               style={{
                                 background: isHovered
                                   ? 'linear-gradient(to top, var(--brown-hover), var(--primary-hover))'
@@ -629,7 +751,7 @@ export const AdminDashboard = () => {
                 </div>
 
                 <div style={{ marginTop: '24px', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'right' }}>
-                  * คำนวณจากยอดขายจริงของออเดอร์ที่เสร็จสิ้นและยอดปิดกะรายวันในปี {currentYear} (แตะหรือชี้ที่แท่งกราฟเพื่อดูยอด)
+                  * คำนวณจากยอดขายจริงของออเดอร์ที่เสร็จสิ้นและยอดปิดกะรายวันในปี {selectedYear + 543} (แตะหรือคลิกแท่งกราฟเพื่อเลือกดูเดือนนั้นได้)
                 </div>
               </div>
             );
