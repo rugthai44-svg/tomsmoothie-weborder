@@ -244,32 +244,51 @@ export const CustomerPortal = () => {
         </div>
       </div>
 
-      {/* Live Order Status Board (show only on Orders tab) */}
+      {/* Live Order Status Board (show only on Orders tab, styled with rak-ui-microinteractions) */}
       {activeTab === 'orders' && activeOrders.length > 0 && (
-        <div style={{
-          margin: '16px 16px 0 16px',
-          padding: '16px',
-          backgroundColor: '#fffdf9',
-          border: '2px solid var(--primary)',
-          borderRadius: 'var(--radius-md)',
-          boxShadow: 'var(--shadow-md)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px'
-        }}>
-          <h4 style={{ color: 'var(--brown)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
-            📢 บอร์ดติดตามออเดอร์ล่าสุด (Live Order Board)
-          </h4>
-          {activeOrders.map(order => (
-            <div key={order.id} style={{
-              backgroundColor: 'white',
-              borderRadius: 'var(--radius-sm)',
-              padding: '12px',
-              border: '1px solid var(--border)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px'
-            }}>
+        <div
+          className="mi-kpi-card"
+          style={{
+            margin: '16px 16px 0 16px',
+            padding: '16px',
+            backgroundColor: '#fffdf9',
+            border: '2px solid var(--primary)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-md)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <h4 style={{ color: 'var(--brown)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800 }}>
+              📢 บอร์ดติดตามออเดอร์ล่าสุด (Live Order Board)
+            </h4>
+            <span className="mi-live-badge">
+              <span className="mi-live-dot" />
+              <span>LIVE</span>
+              <span className="mi-eq" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+            </span>
+          </div>
+          {activeOrders.map((order, orderIdx) => (
+            <div
+              key={order.id}
+              className="mi-kpi-card"
+              style={{
+                backgroundColor: 'white',
+                borderRadius: 'var(--radius-sm)',
+                padding: '12px',
+                border: '1px solid var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                animationDelay: `${orderIdx * 80}ms`
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'var(--brown)' }}>
                   ออเดอร์ #{order.id}
@@ -281,51 +300,49 @@ export const CustomerPortal = () => {
                 </span>
               </div>
 
-              {/* Progress Tracker */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '8px 0', padding: '0 4px', position: 'relative' }}>
-                <div style={{ position: 'absolute', top: '50%', left: '8%', right: '8%', height: '2px', backgroundColor: 'var(--border)', zIndex: 1, transform: 'translateY(-50%)' }} />
-                <div style={{ 
-                  position: 'absolute', 
-                  top: '50%', 
-                  left: '8%', 
-                  width: order.order_status === 'Pending' ? '0%' : order.order_status === 'Preparing' ? '42%' : '84%', 
-                  height: '2px', 
-                  backgroundColor: 'var(--primary)', 
-                  zIndex: 2, 
-                  transform: 'translateY(-50%)',
-                  transition: 'width 0.4s ease'
+              {/* GPU-only Progress Tracker (#29 + #06) */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '10px 0', padding: '0 4px', position: 'relative' }}>
+                <div style={{ position: 'absolute', top: '17px', left: '8%', right: '8%', height: '3px', backgroundColor: 'var(--border)', borderRadius: '99px', zIndex: 1 }} />
+                <div style={{
+                  position: 'absolute',
+                  top: '17px',
+                  left: '8%',
+                  right: '8%',
+                  height: '3px',
+                  borderRadius: '99px',
+                  background: 'linear-gradient(90deg, var(--primary), #ffb300)',
+                  zIndex: 2,
+                  transformOrigin: 'left center',
+                  transform: `scaleX(${order.order_status === 'Pending' ? 0 : order.order_status === 'Preparing' ? 0.5 : 1})`,
+                  transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)'
                 }} />
 
                 {[
                   { label: 'รอดำเนินการ', status: 'Pending', icon: '⏳' },
                   { label: 'กำลังปั่น', status: 'Preparing', icon: '🍓' },
                   { label: 'พร้อมรับสินค้า', status: 'Ready', icon: '🔔' }
-                ].map((step, idx) => {
+                ].map((step) => {
                   const statuses = ['Pending', 'Preparing', 'Ready'];
                   const currentIdx = statuses.indexOf(order.order_status);
                   const stepIdx = statuses.indexOf(step.status);
                   const isCompleted = stepIdx < currentIdx;
                   const isActive = stepIdx === currentIdx;
+                  const isReadyActive = isActive && step.status === 'Ready';
 
                   return (
                     <div key={step.status} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 3 }}>
-                      <div style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        backgroundColor: isActive ? 'var(--primary)' : isCompleted ? 'var(--brown)' : 'white',
-                        color: isActive || isCompleted ? 'white' : 'var(--text-muted)',
-                        border: `2px solid ${isActive || isCompleted ? 'var(--primary)' : 'var(--border)'}`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '0.85rem',
-                        fontWeight: 'bold',
-                        transition: 'var(--transition)'
-                      }}>
+                      <div
+                        className={`mi-step-circle ${isActive ? 'is-active' : ''} ${isReadyActive ? 'is-ready' : ''}`}
+                        style={{
+                          backgroundColor: isActive ? 'var(--primary)' : isCompleted ? 'var(--brown)' : 'white',
+                          color: isActive || isCompleted ? 'white' : 'var(--text-muted)',
+                          border: `2px solid ${isActive || isCompleted ? 'var(--primary)' : 'var(--border)'}`,
+                          transform: isActive ? 'scale(1.08)' : 'scale(1)'
+                        }}
+                      >
                         {step.icon}
                       </div>
-                      <span style={{ fontSize: '0.65rem', fontWeight: isActive ? 'bold' : 'normal', color: isActive ? 'var(--primary)' : 'var(--text-muted)', marginTop: '4px' }}>
+                      <span style={{ fontSize: '0.68rem', fontWeight: isActive ? 700 : 500, color: isActive ? 'var(--primary)' : 'var(--text-muted)', marginTop: '5px' }}>
                         {step.label}
                       </span>
                     </div>
@@ -1046,42 +1063,51 @@ export const CustomerPortal = () => {
 
       </div>
 
-      {/* 3. Bottom Checkout floating button (if cart is not empty) */}
+      {/* 3. Bottom Checkout floating button (#12 Add to Cart micro-shake & badge pop) */}
       {cart.length > 0 && activeTab === 'menu' && (
-        <div className="desktop-hidden" style={{
-          position: 'fixed',
-          bottom: '72px', // Float just above bottom nav
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 'calc(100% - 24px)',
-          maxWidth: '576px',
-          backgroundColor: 'var(--brown)',
-          borderRadius: 'var(--radius-md)',
-          padding: '12px 16px',
-          boxShadow: 'var(--shadow-lg)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          zIndex: 90
-        }}>
+        <div
+          key={`cart-bar-${totalCups}`}
+          className="desktop-hidden mi-cart-bar-pop"
+          style={{
+            position: 'fixed',
+            bottom: '72px', // Float just above bottom nav
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: 'calc(100% - 24px)',
+            maxWidth: '576px',
+            backgroundColor: 'var(--brown)',
+            borderRadius: 'var(--radius-md)',
+            padding: '12px 16px',
+            boxShadow: 'var(--shadow-lg)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            zIndex: 90
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{
-              backgroundColor: 'var(--primary)',
-              width: '32px',
-              height: '32px',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'white',
-              fontSize: '0.85rem',
-              fontWeight: 'bold'
-            }}>
-              {cart.reduce((sum, item) => sum + item.quantity, 0)}
+            <div
+              aria-live="polite"
+              className="mi-cart-badge-pop"
+              style={{
+                backgroundColor: 'var(--primary)',
+                width: '32px',
+                height: '32px',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
+                fontSize: '0.85rem',
+                fontWeight: 'bold',
+                fontVariantNumeric: 'tabular-nums'
+              }}
+            >
+              {totalCups}
             </div>
             <div>
               <p style={{ color: 'white', fontSize: '0.75rem', opacity: 0.8 }}>ตะกร้าของคุณ</p>
-              <p style={{ color: 'white', fontSize: '0.95rem', fontWeight: 800 }}>฿{cartTotal}</p>
+              <p style={{ color: 'white', fontSize: '0.95rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>฿{cartTotal}</p>
             </div>
           </div>
           <button 
