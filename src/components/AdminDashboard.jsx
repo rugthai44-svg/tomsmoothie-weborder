@@ -39,7 +39,6 @@ export const AdminDashboard = () => {
   const [menuFormCategory, setMenuFormCategory] = useState('Smoothie');
   const [menuFormPrice, setMenuFormPrice] = useState(0);
   const [menuFormEmoji, setMenuFormEmoji] = useState('🥤');
-  const [menuFormPopular, setMenuFormPopular] = useState(false);
   const [isSqlModalOpen, setIsSqlModalOpen] = useState(false);
 
   const handleSyncClick = async () => {
@@ -111,14 +110,12 @@ export const AdminDashboard = () => {
       setMenuFormCategory(item.category);
       setMenuFormPrice(item.base_price);
       setMenuFormEmoji(item.image_url || '🥤');
-      setMenuFormPopular(item.is_popular);
     } else {
       setEditingItem(null);
       setMenuFormName('');
       setMenuFormCategory('Smoothie');
       setMenuFormPrice(50);
       setMenuFormEmoji('🥤');
-      setMenuFormPopular(false);
     }
     setIsMenuModalOpen(true);
   };
@@ -135,8 +132,7 @@ export const AdminDashboard = () => {
       name: menuFormName,
       category: menuFormCategory,
       base_price: Number(menuFormPrice),
-      image_url: menuFormEmoji,
-      is_popular: menuFormPopular
+      image_url: menuFormEmoji
     };
 
     if (editingItem) {
@@ -620,7 +616,7 @@ export const AdminDashboard = () => {
                       <th style={{ padding: '8px', textAlign: 'center' }}>ประเภท</th>
                       <th style={{ padding: '8px' }}>ราคาตั้งต้น</th>
                       <th style={{ padding: '8px' }}>ยอดขายรวม</th>
-                      <th style={{ padding: '8px' }}>ความนิยม</th>
+                      <th style={{ padding: '8px' }} title="ประมวลผลอัตโนมัติจาก 5 อันดับยอดสั่งซื้อสูงสุด">ความนิยม (อัตโนมัติ)</th>
                       <th style={{ padding: '8px', textAlign: 'right' }}>เครื่องมือ</th>
                     </tr>
                   </thead>
@@ -1182,18 +1178,6 @@ export const AdminDashboard = () => {
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', marginTop: '6px' }}>
                       💡 สามารถวางรูปในโฟลเดอร์ <code>public/menu/</code> แล้วใส่เป็น <code>/menu/ชื่อรูป.jpg</code> หรือกดเลือกไฟล์รูปเพื่ออัปโหลดตรงนี้ได้เลย
                     </span>
-                  </div>
-
-                  <div className="form-group" style={{ margin: 0 }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={menuFormPopular}
-                        onChange={e => setMenuFormPopular(e.target.checked)}
-                        style={{ width: '16px', height: '16px', accentColor: 'var(--primary)' }}
-                      />
-                      <span>ทำเครื่องหมายเป็นเมนูยอดฮิต (Best Sellers)</span>
-                    </label>
                   </div>
                 </>
               )}

@@ -85,6 +85,23 @@ export const AppProvider = ({ children }) => {
     return false;
   };
 
+  // Helper: Automatically compute Top 5 popular drinks from total_sold_count (Admin cannot override)
+  const computePopularMenu = (items) => {
+    if (!Array.isArray(items) || items.length === 0) return [];
+    const topIds = new Set(
+      items
+        .filter(m => ['Smoothie', 'Iced', 'Hot'].includes(m.category) && (Number(m.total_sold_count) || 0) > 0)
+        .sort((a, b) => (Number(b.total_sold_count) || 0) - (Number(a.total_sold_count) || 0))
+        .slice(0, 5)
+        .map(m => m.id)
+    );
+    return items.map(m => ({
+      ...m,
+      total_sold_count: Number(m.total_sold_count) || 0,
+      is_popular: topIds.has(m.id)
+    }));
+  };
+
   // 2. Fetch Menu Items (from Supabase if available, fallback to mockDb)
   const fetchMenuItems = async () => {
     try {
@@ -95,12 +112,13 @@ export const AppProvider = ({ children }) => {
 
       if (!menuErr && dbMenu) {
         if (dbMenu.length > 0) {
-          setMenuItems(dbMenu);
-          mockDb.saveMenu(dbMenu);
+          const computed = computePopularMenu(dbMenu);
+          setMenuItems(computed);
+          mockDb.saveMenu(computed);
           return true;
         } else {
           // Table exists in Supabase but is empty -> push current local menu
-          const localMenu = mockDb.getMenu();
+          const localMenu = computePopularMenu(mockDb.getMenu());
           if (localMenu && localMenu.length > 0) {
             const formatted = localMenu.map(m => ({
               id: m.id,
@@ -121,7 +139,7 @@ export const AppProvider = ({ children }) => {
     } catch (err) {
       // Supabase table might not exist yet, fallback gracefully
     }
-    setMenuItems(mockDb.getMenu());
+    setMenuItems(computePopularMenu(mockDb.getMenu()));
     return false;
   };
 
@@ -876,7 +894,24 @@ export const AppProvider = ({ children }) => {
       }
     }
 
-    // 3. Async sync order to Supabase
+    // 3. Increment total_sold_count & auto-recalculate popular drinks from orders
+    const qtyByMenuId = {};
+    itemsPayload.forEach(item => {
+      if (item.menu_item_id) {
+        qtyByMenuId[item.menu_item_id] = (qtyByMenuId[item.menu_item_id] || 0) + (Number(item.quantity) || 1);
+      }
+    });
+    const updatedMenuWithSales = computePopularMenu(
+      menuItems.map(m =>
+        qtyByMenuId[m.id]
+          ? { ...m, total_sold_count: (Number(m.total_sold_count) || 0) + qtyByMenuId[m.id] }
+          : m
+      )
+    );
+    setMenuItems(updatedMenuWithSales);
+    mockDb.saveMenu(updatedMenuWithSales);
+
+    // 4. Async sync order & updated menu sales/popularity to Supabase
     try {
       const orderDbPayload = {
         id: newOrder.id,
@@ -892,7 +927,21 @@ export const AppProvider = ({ children }) => {
 
       await supabase.from('tomsmoothie_orders').insert([orderDbPayload]);
       await supabase.from('tomsmoothie_order_items').insert(itemsPayload);
+
+      // Sync updated total_sold_count & computed is_popular for changed items
+      const changedMenuItems = updatedMenuWithSales.filter(m => {
+        const prev = menuItems.find(old => old.id === m.id);
+        return !prev || prev.total_sold_count !== m.total_sold_count || prev.is_popular !== m.is_popular;
+      });
+      for (const m of changedMenuItems) {
+        await supabase
+          .from('tomsmoothie_menu_items')
+          .update({ total_sold_count: m.total_sold_count, is_popular: m.is_popular })
+          .eq('id', m.id);
+      }
+
       fetchOrders();
+      fetchMenuItems();
     } catch (e) {
       console.warn('Supabase createOrder sync warning:', e);
     }
@@ -966,15 +1015,46 @@ export const AppProvider = ({ children }) => {
       }
     }
 
-    // 3. Async sync cancel status to Supabase
+    // 3. Revert total_sold_count & auto-recalculate popular drinks for cancelled order
+    const cancelQtyByMenuId = {};
+    (order.items || []).forEach(item => {
+      const mid = item.menu_item_id || item.menu_id;
+      if (mid) {
+        cancelQtyByMenuId[mid] = (cancelQtyByMenuId[mid] || 0) + (Number(item.quantity) || 1);
+      }
+    });
+    const revertedMenu = computePopularMenu(
+      menuItems.map(m =>
+        cancelQtyByMenuId[m.id]
+          ? { ...m, total_sold_count: Math.max(0, (Number(m.total_sold_count) || 0) - cancelQtyByMenuId[m.id]) }
+          : m
+      )
+    );
+    setMenuItems(revertedMenu);
+    mockDb.saveMenu(revertedMenu);
+
+    // 4. Async sync cancel status & menu sales to Supabase
     try {
       await supabase
         .from('tomsmoothie_orders')
         .update({ order_status: 'Cancelled' })
         .eq('id', orderId);
+
+      const changedMenuItems = revertedMenu.filter(m => {
+        const prev = menuItems.find(old => old.id === m.id);
+        return !prev || prev.total_sold_count !== m.total_sold_count || prev.is_popular !== m.is_popular;
+      });
+      for (const m of changedMenuItems) {
+        await supabase
+          .from('tomsmoothie_menu_items')
+          .update({ total_sold_count: m.total_sold_count, is_popular: m.is_popular })
+          .eq('id', m.id);
+      }
+
       fetchOrders();
       fetchUsers();
       fetchTransactions();
+      fetchMenuItems();
     } catch (e) {
       console.warn('Supabase cancelOrder sync warning:', e);
     }
@@ -1108,7 +1188,7 @@ export const AppProvider = ({ children }) => {
     return { success: true, customer: updatedCustomer, finalPoints: nextPoints };
   };
 
-  // ADMIN: Menu Management CRUD (Auto-sync to Supabase so every user sees updates immediately)
+  // ADMIN: Menu Management CRUD (Auto-sync to Supabase; is_popular is always computed from sales)
   const addMenuItem = async (item) => {
     const newItem = {
       id: 'm-' + Date.now(),
@@ -1116,11 +1196,11 @@ export const AppProvider = ({ children }) => {
       category: item.category,
       base_price: Number(item.base_price),
       image_url: ['Smoothie', 'Iced', 'Hot'].includes(item.category) ? (item.image_url || '🥤') : null,
-      is_popular: !!item.is_popular,
+      is_popular: false,
       is_available: true,
       total_sold_count: 0
     };
-    const updatedMenu = [...menuItems, newItem];
+    const updatedMenu = computePopularMenu([...menuItems, newItem]);
     setMenuItems(updatedMenu);
     mockDb.saveMenu(updatedMenu);
 
@@ -1139,19 +1219,18 @@ export const AppProvider = ({ children }) => {
   };
 
   const updateMenuItem = async (updatedItem) => {
-    const updatedMenu = menuItems.map(item => {
+    const updatedMenu = computePopularMenu(menuItems.map(item => {
       if (item.id === updatedItem.id) {
         return {
           ...item,
           name: updatedItem.name,
           category: updatedItem.category || item.category,
           base_price: Number(updatedItem.base_price),
-          image_url: updatedItem.image_url,
-          is_popular: !!updatedItem.is_popular
+          image_url: updatedItem.image_url
         };
       }
       return item;
-    });
+    }));
     setMenuItems(updatedMenu);
     mockDb.saveMenu(updatedMenu);
 
@@ -1160,8 +1239,7 @@ export const AppProvider = ({ children }) => {
         name: updatedItem.name,
         category: updatedItem.category,
         base_price: Number(updatedItem.base_price),
-        image_url: updatedItem.image_url,
-        is_popular: !!updatedItem.is_popular
+        image_url: updatedItem.image_url
       }).eq('id', updatedItem.id);
       if (error) {
         console.warn('Supabase updateMenuItem sync warning:', error);
@@ -1177,7 +1255,7 @@ export const AppProvider = ({ children }) => {
 
   const deleteMenuItem = async (id) => {
     const target = menuItems.find(m => m.id === id);
-    const updatedMenu = menuItems.filter(item => item.id !== id);
+    const updatedMenu = computePopularMenu(menuItems.filter(item => item.id !== id));
     setMenuItems(updatedMenu);
     mockDb.saveMenu(updatedMenu);
 
@@ -1195,29 +1273,9 @@ export const AppProvider = ({ children }) => {
     triggerToast(`ลบรายการ "${target?.name || ''}" สำเร็จ`, 'success');
   };
 
-  const togglePopularStatus = async (id) => {
-    let nextState = false;
-    const updatedMenu = menuItems.map(item => {
-      if (item.id === id) {
-        nextState = !item.is_popular;
-        triggerToast(`เปลี่ยนสถานะ "${item.name}" เป็น [${nextState ? 'เมนูยอดฮิต 🔥' : 'เมนูปกติ'}]`, 'info');
-        return { ...item, is_popular: nextState };
-      }
-      return item;
-    });
-    setMenuItems(updatedMenu);
-    mockDb.saveMenu(updatedMenu);
-
-    try {
-      const { error } = await supabase.from('tomsmoothie_menu_items').update({ is_popular: nextState }).eq('id', id);
-      if (error) {
-        console.warn('Supabase togglePopularStatus sync warning:', error);
-      } else {
-        await fetchMenuItems();
-      }
-    } catch (e) {
-      console.warn('Supabase togglePopularStatus sync warning:', e);
-    }
+  // Popular status is automatically calculated from customer orders (Admin cannot toggle manually)
+  const togglePopularStatus = async () => {
+    triggerToast('สถานะเมนูยอดฮิตจะประมวลผลอัตโนมัติจากยอดสั่งซื้อของลูกค้า', 'info');
   };
 
   const syncMenuToCloud = async () => {
