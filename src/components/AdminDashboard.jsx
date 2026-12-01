@@ -574,22 +574,6 @@ export const AdminDashboard = () => {
             </h4>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
               <button
-                onClick={handleExportMenu}
-                className="btn btn-outline"
-                style={{ width: 'auto', padding: '8px 14px', fontSize: '0.8rem', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}
-                title="คัดลอกรูปภาพและเมนูทั้งหมดจากเครื่องนี้ ไปวางในเครื่องอื่น"
-              >
-                <Copy size={14} /> คัดลอกเมนูทั้งหมด
-              </button>
-              <button
-                onClick={handleImportMenu}
-                className="btn btn-outline"
-                style={{ width: 'auto', padding: '8px 14px', fontSize: '0.8rem', borderRadius: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}
-                title="นำเข้าเมนูและรูปภาพที่คัดลอกมาจากเครื่องอื่น"
-              >
-                <Download size={14} /> นำเข้าเมนู
-              </button>
-              <button
                 onClick={() => handleOpenMenuModal(null, 'Smoothie')}
                 className="btn btn-primary"
                 style={{ width: 'auto', padding: '8px 16px', fontSize: '0.8rem', borderRadius: '10px' }}
