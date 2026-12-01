@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { QRCodeSVG } from 'qrcode.react';
 import { 
   Flame, ShoppingBag, Clock, User, Gift, RefreshCw, 
-  AlertCircle, ShoppingCart, 
+  AlertCircle, ShoppingCart, Bell, X,
   Plus, Minus, ArrowRight, CheckCircle2 
 } from 'lucide-react';
 import { ItemImage } from './ItemImage';
@@ -34,6 +34,100 @@ export const CustomerPortal = () => {
   const [pickupTime, setPickupTime] = useState('15 นาที');
   const [isRedeemed, setIsRedeemed] = useState(false);
   const [expandedQrValue, setExpandedQrValue] = useState(null);
+  const [readyAlertOrder, setReadyAlertOrder] = useState(null);
+  const prevOrderStatusRef = useRef({});
+  const hasSeededStatusRef = useRef(false);
+  const defaultTitleRef = useRef(typeof document !== 'undefined' ? document.title : 'TomSmoothie');
+
+  // Synthesize gentle chime / ding-dong using Web Audio API (no external audio file needed)
+  const playNotificationSound = (mode = 'ready') => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const playTone = (freq, startOffset, dur, gainPeak = 0.16) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur + 0.02);
+      };
+
+      if (mode === 'ready') {
+        // Cheerful 2-tone Ding-Dong!
+        playTone(784, 0, 0.28, 0.18);      // G5
+        playTone(1046.5, 0.22, 0.45, 0.2); // C6
+      } else {
+        // Soft single chime for Preparing
+        playTone(659.25, 0, 0.22, 0.12);   // E5
+      }
+    } catch (e) { }
+  };
+
+  const sendBrowserNotification = (title, body) => {
+    try {
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body, icon: '/favicon.svg' });
+      }
+    } catch (e) { }
+  };
+
+  // Detect live order status changes and notify customer immediately
+  useEffect(() => {
+    if (!currentUser) return;
+    const myOrders = (orders || []).filter(o => o.customer_id === currentUser.id);
+
+    // Seed initial statuses on first load so refresh does not trigger old alerts
+    if (!hasSeededStatusRef.current) {
+      if (myOrders.length > 0) {
+        const seed = {};
+        myOrders.forEach(o => { seed[o.id] = o.order_status; });
+        prevOrderStatusRef.current = seed;
+        hasSeededStatusRef.current = true;
+      }
+      return;
+    }
+
+    const nextMap = { ...prevOrderStatusRef.current };
+    myOrders.forEach(order => {
+      const prevStatus = prevOrderStatusRef.current[order.id];
+      if (prevStatus && prevStatus !== order.order_status) {
+        if (order.order_status === 'Preparing') {
+          playNotificationSound('soft');
+          triggerToast(`🍓 ออเดอร์ #${order.id} พนักงานกำลังเริ่มปั่นน้ำให้คุณแล้ว!`, 'info');
+          sendBrowserNotification('กำลังปั่นน้ำให้คุณแล้ว! 🍓', `ออเดอร์ #${order.id} กำลังดำเนินการจัดเตรียม`);
+        } else if (order.order_status === 'Ready') {
+          playNotificationSound('ready');
+          if (typeof navigator !== 'undefined' && navigator.vibrate) {
+            try { navigator.vibrate([160, 80, 160]); } catch (e) { }
+          }
+          triggerToast(`🔔 ออเดอร์ #${order.id} ปั่นเสร็จแล้ว! มารับที่หน้าร้านได้เลยครับ`, 'success');
+          sendBrowserNotification('น้ำปั่นเสร็จแล้ว! 🔔', `ออเดอร์ #${order.id} พร้อมรับที่หน้าร้านแล้วครับ`);
+          setReadyAlertOrder(order);
+          if (typeof document !== 'undefined') {
+            document.title = `🔔 น้ำปั่นเสร็จแล้ว! (#${order.id})`;
+          }
+        } else if (order.order_status === 'Completed') {
+          triggerToast(`✅ ออเดอร์ #${order.id} ส่งมอบสำเร็จ ขอบคุณที่ใช้บริการครับ!`, 'success');
+          if (typeof document !== 'undefined') {
+            document.title = defaultTitleRef.current;
+          }
+        } else if (order.order_status === 'Cancelled') {
+          triggerToast(`❌ ออเดอร์ #${order.id} ถูกยกเลิกแล้ว`, 'warning');
+        }
+      }
+      nextMap[order.id] = order.order_status;
+    });
+    prevOrderStatusRef.current = nextMap;
+  }, [orders, currentUser, triggerToast]);
 
   useEffect(() => {
     const totalCups = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -118,8 +212,17 @@ export const CustomerPortal = () => {
   };
 
   const submitOrder = async () => {
+    // Request browser notification permission politely on order action
+    try {
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => { });
+      }
+    } catch (e) { }
+
     const created = await createOrder(cart, isRedeemed, pickupTime);
     if (created) {
+      prevOrderStatusRef.current[created.id] = created.order_status || 'Pending';
+      hasSeededStatusRef.current = true;
       setCart([]);
       setIsCheckoutOpen(false);
       handleSetActiveTab('orders'); // Jump to orders view to see status tracker
@@ -1470,6 +1573,88 @@ export const CustomerPortal = () => {
               style={{ width: '100%', padding: '10px' }}
             >
               ปิดหน้าต่าง
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Order Ready Live Notification Modal */}
+      {readyAlertOrder && (
+        <div
+          className="mi-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-ready-alert-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setReadyAlertOrder(null);
+              if (typeof document !== 'undefined') document.title = defaultTitleRef.current;
+            }
+          }}
+        >
+          <div className="mi-modal-card" style={{ maxWidth: '380px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '-8px' }}>
+              <button
+                type="button"
+                className="mi-close-btn"
+                onClick={() => {
+                  setReadyAlertOrder(null);
+                  if (typeof document !== 'undefined') document.title = defaultTitleRef.current;
+                }}
+                aria-label="ปิดการแจ้งเตือน"
+              >
+                <X size={18} strokeWidth={2} />
+              </button>
+            </div>
+
+            <div
+              className="mi-step-circle is-active is-ready"
+              style={{
+                width: '60px',
+                height: '60px',
+                margin: '0 auto 14px',
+                backgroundColor: 'var(--primary)',
+                color: '#ffffff',
+                border: '2px solid var(--primary)'
+              }}
+            >
+              <Bell size={28} strokeWidth={2.2} />
+            </div>
+
+            <h3 id="order-ready-alert-title" style={{ margin: '0 0 6px', fontSize: '1.15rem', fontWeight: 800, color: 'var(--brown)' }}>
+              น้ำปั่นของคุณเสร็จแล้ว!
+            </h3>
+            <p style={{ margin: '0 0 16px', fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              ออเดอร์ <strong style={{ color: 'var(--primary)' }}>#{readyAlertOrder.id}</strong> พร้อมรับที่หน้าร้านแล้วครับ<br />
+              แสดงคิวอาร์โค้ดนี้ให้พนักงานเพื่อรับเครื่องดื่มและสะสมแต้ม
+            </p>
+
+            <div style={{
+              display: 'inline-block',
+              padding: '12px',
+              backgroundColor: '#ffffff',
+              border: '1.5px solid var(--border)',
+              borderRadius: '16px',
+              marginBottom: '16px'
+            }}>
+              <QRCodeSVG
+                value={`TOM-ORDER:${readyAlertOrder.id}`}
+                size={150}
+                level="M"
+                includeMargin={true}
+              />
+            </div>
+
+            <button
+              type="button"
+              className="mi-save-btn"
+              onClick={() => {
+                setReadyAlertOrder(null);
+                if (typeof document !== 'undefined') document.title = defaultTitleRef.current;
+                handleSetActiveTab('orders');
+              }}
+            >
+              รับทราบ • ดูหน้าออเดอร์
             </button>
           </div>
         </div>
