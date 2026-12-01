@@ -1,26 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Award, Minus, Plus, X, RotateCcw } from 'lucide-react';
+import { Award, X } from 'lucide-react';
 
 /**
  * PointsAdjustModal
- * Built with rak-ui-microinteractions standards:
- * - #06 Odometer Stepper (tactile squish + vertical roll + tabular-nums)
- * - #36 Filter Chips (quick delta preset pills)
- * - #13 Spinner + #21 Self-Drawing Success Checkmark
+ * Direct numeric input mode for Admin, styled with rak-ui-microinteractions:
+ * - Autofocus & select for instant typing
+ * - Live tabular-nums delta badge
  * - #22 Error Shake + inline validation
+ * - #13 Spinner + #21 Self-Drawing Success Checkmark
  * - GPU-only motion, >= 44x44px hit targets, keyboard accessible, prefers-reduced-motion
  */
 export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
   const initialPoints = Number(customer?.current_points) || 0;
   const [inputVal, setInputVal] = useState(String(initialPoints));
-  const [rollDir, setRollDir] = useState(null); // 'up' | 'down' | null
-  const [rollKey, setRollKey] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
   const [shakeKey, setShakeKey] = useState(0);
   const [status, setStatus] = useState('idle'); // 'idle' | 'saving' | 'success'
   const inputRef = useRef(null);
 
   useEffect(() => {
+    // Autofocus and select current value so Admin can type immediately
+    if (inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && status === 'idle') {
         onClose();
@@ -33,26 +37,18 @@ export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
   if (!customer) return null;
 
   const parsedPoints = inputVal.trim() === '' ? NaN : Number(inputVal);
-  const isValid = !Number.isNaN(parsedPoints) && Number.isFinite(parsedPoints) && parsedPoints >= 0 && Number.isInteger(parsedPoints);
+  const isValid =
+    !Number.isNaN(parsedPoints) &&
+    Number.isFinite(parsedPoints) &&
+    parsedPoints >= 0 &&
+    Number.isInteger(parsedPoints);
   const delta = isValid ? parsedPoints - initialPoints : 0;
-
-  const triggerStep = (nextVal) => {
-    if (status !== 'idle') return;
-    const clamped = Math.max(0, Math.min(99999, Math.round(nextVal)));
-    const prev = isValid ? parsedPoints : initialPoints;
-    if (clamped !== prev) {
-      setRollDir(clamped > prev ? 'up' : 'down');
-      setRollKey((k) => k + 1);
-    }
-    setInputVal(String(clamped));
-    setErrorMsg('');
-  };
 
   const handleInputChange = (e) => {
     if (status !== 'idle') return;
-    const raw = e.target.value.replace(/[^\d-]/g, '');
+    // Allow digits only (up to 6 digits)
+    const raw = e.target.value.replace(/\D/g, '').slice(0, 6);
     setInputVal(raw);
-    setRollDir(null);
     if (errorMsg) setErrorMsg('');
   };
 
@@ -61,7 +57,7 @@ export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
     if (status !== 'idle') return;
 
     if (!isValid) {
-      setErrorMsg('กรุณาระบุจำนวนแต้มเป็นตัวเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
+      setErrorMsg('กรุณากรอกจำนวนแต้มเป็นตัวเลขจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
       setShakeKey((k) => k + 1);
       inputRef.current?.focus();
       return;
@@ -81,8 +77,6 @@ export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
     }
   };
 
-  const quickPresets = [-10, -5, -1, 1, 5, 10];
-
   return (
     <div
       className="mi-backdrop"
@@ -97,7 +91,7 @@ export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
     >
       <div className="mi-modal-card">
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '18px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
               width: '44px',
@@ -134,60 +128,42 @@ export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* #06 Odometer Stepper + #22 Error Shake */}
+          {/* Direct Numeric Input Box + #22 Error Shake */}
+          <label
+            htmlFor="admin-points-input"
+            style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: 'var(--brown)', marginBottom: '8px' }}
+          >
+            กรอกจำนวนแต้มสะสมใหม่
+          </label>
+
           <div
-            key={shakeKey > 0 ? `shake-${shakeKey}` : 'stepper-box'}
+            key={shakeKey > 0 ? `shake-${shakeKey}` : 'input-box'}
             className={shakeKey > 0 && errorMsg ? 'mi-shake' : ''}
             style={{
               backgroundColor: errorMsg ? 'var(--danger-light)' : 'var(--bg)',
               border: `1.5px solid ${errorMsg ? 'var(--danger)' : 'var(--border)'}`,
-              borderRadius: '18px',
-              padding: '14px',
-              marginBottom: '10px',
+              borderRadius: '16px',
+              padding: '12px 16px',
+              marginBottom: '12px',
               transition: 'border-color 180ms ease, background-color 180ms ease'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-              <button
-                type="button"
-                className="mi-stepper-btn"
-                onClick={() => triggerStep((isValid ? parsedPoints : initialPoints) - 1)}
-                disabled={status !== 'idle' || (isValid && parsedPoints <= 0)}
-                aria-label="ลด 1 แต้ม"
-              >
-                <Minus size={20} strokeWidth={2.2} />
-              </button>
-
-              <div style={{ flex: 1, textAlign: 'center', overflow: 'hidden' }}>
-                <input
-                  ref={inputRef}
-                  key={rollKey > 0 ? `roll-${rollKey}` : 'points-input'}
-                  type="text"
-                  inputMode="numeric"
-                  className={`mi-stepper-input ${rollDir === 'up' ? 'mi-roll-up' : rollDir === 'down' ? 'mi-roll-down' : ''}`}
-                  value={inputVal}
-                  onChange={handleInputChange}
-                  disabled={status !== 'idle'}
-                  aria-label="จำนวนแต้มสะสมใหม่"
-                />
-                <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', marginTop: '-4px' }}>
-                  แต้มสะสมใหม่
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="mi-stepper-btn"
-                onClick={() => triggerStep((isValid ? parsedPoints : initialPoints) + 1)}
-                disabled={status !== 'idle'}
-                aria-label="เพิ่ม 1 แต้ม"
-              >
-                <Plus size={20} strokeWidth={2.2} />
-              </button>
-            </div>
+            <input
+              id="admin-points-input"
+              ref={inputRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="กรอกจำนวนแต้ม เช่น 10"
+              className="mi-stepper-input"
+              value={inputVal}
+              onChange={handleInputChange}
+              disabled={status !== 'idle'}
+              aria-label="กรอกจำนวนแต้มสะสมใหม่"
+            />
 
             {/* Live Delta Readout */}
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '6px' }}>
               <span
                 aria-live="polite"
                 style={{
@@ -210,53 +186,26 @@ export const PointsAdjustModal = ({ customer, onClose, onSave }) => {
                         : 'var(--text-muted)'
                 }}
               >
-                {delta > 0 && `เพิ่มขึ้น +${delta} แต้ม`}
-                {delta < 0 && `ลดลง ${delta} แต้ม`}
-                {delta === 0 && 'เท่าเดิม (ยังไม่เปลี่ยนแปลง)'}
+                {!isValid
+                  ? 'กรุณากรอกตัวเลข'
+                  : delta > 0
+                    ? `เพิ่มขึ้น +${delta} แต้ม`
+                    : delta < 0
+                      ? `ลดลง ${delta} แต้ม`
+                      : 'เท่าเดิม (ยังไม่เปลี่ยนแปลง)'}
               </span>
             </div>
           </div>
 
           {/* Inline Error Text (#22) */}
           {errorMsg && (
-            <div role="alert" style={{ color: 'var(--danger)', fontSize: '0.78rem', fontWeight: 600, marginBottom: '12px', paddingLeft: '4px' }}>
+            <div role="alert" style={{ color: 'var(--danger)', fontSize: '0.78rem', fontWeight: 600, marginBottom: '14px', paddingLeft: '4px' }}>
               {errorMsg}
             </div>
           )}
 
-          {/* #36 Quick Delta Preset Chips */}
-          <div style={{ marginTop: '14px', marginBottom: '20px' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px' }}>
-              ปรับแต้มด่วน
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-              {quickPresets.map((step) => (
-                <button
-                  key={step}
-                  type="button"
-                  className="mi-chip-btn"
-                  disabled={status !== 'idle'}
-                  onClick={() => triggerStep((isValid ? parsedPoints : initialPoints) + step)}
-                >
-                  {step > 0 ? `+${step}` : step} แต้ม
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className="mi-chip-btn"
-              disabled={status !== 'idle' || (isValid && parsedPoints === 0)}
-              onClick={() => triggerStep(0)}
-              style={{ width: '100%', marginTop: '8px', color: 'var(--text-muted)' }}
-            >
-              <RotateCcw size={14} strokeWidth={2} />
-              รีเซ็ตเป็น 0 แต้ม
-            </button>
-          </div>
-
           {/* Action Buttons (#13 Spinner + #21 Self-Drawing Success Checkmark) */}
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
             <button
               type="button"
               onClick={onClose}
