@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { ItemImage } from './ItemImage';
 import { PointsAdjustModal } from './PointsAdjustModal';
+import { AnimatedCounter } from './AnimatedCounter';
 import { mockDb } from '../mockDb';
 
 export const AdminDashboard = () => {
@@ -258,48 +259,48 @@ export const AdminDashboard = () => {
       {/* ================= ADMIN TAB: SALES & ANALYTICS ================= */}
       {adminTab === 'analytics' && (
         <div>
-          {/* Revenue metrics row */}
+          {/* Revenue metrics row (#25 KPI Counter + Staggered Lift Cards) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-            <div className="card" style={{ borderLeft: '4px solid var(--primary)', margin: 0 }}>
+            <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--primary)', margin: 0, animationDelay: '0ms' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>
                 <span>รายได้วันนี้ (วันนี้)</span>
                 <Calendar size={14} />
               </div>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
-                ฿{revenueDaily.toLocaleString('th-TH', { minimumFractionDigits: 0 })}
+                <AnimatedCounter value={Math.round(revenueDaily)} prefix="฿" />
               </p>
-              <span style={{ fontSize: '0.7rem', color: 'var(--success)' }}>
-                📈 ยอดพรีออเดอร์ร้านน้ำปั่นวันนี้
+              <span style={{ fontSize: '0.7rem', color: 'var(--success)', fontWeight: 600 }}>
+                ยอดพรีออเดอร์ร้านน้ำปั่นวันนี้
               </span>
             </div>
 
-            <div className="card" style={{ borderLeft: '4px solid var(--warning)', margin: 0 }}>
+            <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--warning)', margin: 0, animationDelay: '70ms' }}>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้สัปดาห์นี้ (Weekly)</span>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
-                ฿{revenueWeekly.toLocaleString('th-TH', { minimumFractionDigits: 0 })}
+                <AnimatedCounter value={Math.round(revenueWeekly)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                 คำนวณฐาน 6 วันทำการต่อสัปดาห์
               </span>
             </div>
 
-            <div className="card" style={{ borderLeft: '4px solid var(--info)', margin: 0 }}>
+            <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--info)', margin: 0, animationDelay: '140ms' }}>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>รายได้เดือนนี้ (Monthly)</span>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--brown)', margin: '4px 0' }}>
-                ฿{revenueMonthly.toLocaleString('th-TH', { minimumFractionDigits: 0 })}
+                <AnimatedCounter value={Math.round(revenueMonthly)} prefix="฿" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                 คาดการณ์จากอัตราเฉลี่ยรอบเดือน
               </span>
             </div>
 
-            <div className="card" style={{ borderLeft: '4px solid var(--success)', margin: 0 }}>
+            <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--success)', margin: 0, animationDelay: '210ms' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>
                 <span>จำนวนแก้วฟรีสะสม</span>
                 <Sparkles size={14} color="var(--primary)" />
               </div>
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--success)', margin: '4px 0' }}>
-                {freeDrinksRedeemed} แก้ว
+                <AnimatedCounter value={freeDrinksRedeemed} suffix=" แก้ว" />
               </p>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                 แจกฟรีน้ำปั่นครบ 10 แต้มสะสม
@@ -309,29 +310,67 @@ export const AdminDashboard = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
 
-            {/* Best Sellers Analytics (Interactive CSS Bar Chart) */}
+            {/* Best Sellers Analytics (#32 Leaderboard with Gold #1 Highlight + GPU ScaleX Bars) */}
             <div className="card" style={{ margin: 0 }}>
-              <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <TrendingUp size={16} /> 5 อันดับเมนูน้ำปั่นยอดฮิต (จำนวนแก้วที่ขายได้)
+              <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <TrendingUp size={16} color="var(--primary)" /> 5 อันดับเมนูน้ำปั่นยอดฮิต (จำนวนแก้วที่ขายได้)
               </h4>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {sortedSellers.slice(0, 5).map((item, idx) => {
                   const pct = Math.max(10, Math.floor((item.total_sold_count / maxSoldVal) * 100));
+                  const isTop1 = idx === 0;
                   return (
-                    <div key={item.id}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', fontWeight: 600, marginBottom: '4px' }}>
-                        <span style={{ color: 'var(--brown)' }}>{idx + 1}. {item.name.split(' (')[0]}</span>
-                        <span style={{ color: 'var(--text-muted)' }}>{item.total_sold_count} แก้ว</span>
+                    <div key={item.id} className={`mi-leaderboard-row ${isTop1 ? 'is-top1' : ''}`}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', fontWeight: 600, marginBottom: '6px' }}>
+                        <span style={{ color: 'var(--brown)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            fontVariantNumeric: 'tabular-nums',
+                            backgroundColor: isTop1 ? '#ffb300' : 'var(--brown-pale)',
+                            color: isTop1 ? '#ffffff' : 'var(--brown)'
+                          }}>
+                            {idx + 1}
+                          </span>
+                          <span>{item.name.split(' (')[0]}</span>
+                          {isTop1 && (
+                            <span style={{
+                              fontSize: '0.65rem',
+                              fontWeight: 700,
+                              backgroundColor: '#fff8e1',
+                              color: '#e65100',
+                              padding: '1px 7px',
+                              borderRadius: '999px',
+                              border: '1px solid rgba(255, 179, 0, 0.4)'
+                            }}>
+                              อันดับ 1
+                            </span>
+                          )}
+                        </span>
+                        <span style={{ color: isTop1 ? 'var(--primary-hover)' : 'var(--text-muted)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                          <AnimatedCounter value={item.total_sold_count} suffix=" แก้ว" />
+                        </span>
                       </div>
                       <div style={{ width: '100%', height: '10px', backgroundColor: 'var(--brown-pale)', borderRadius: '50px', overflow: 'hidden' }}>
-                        <div style={{
-                          width: `${pct}%`,
-                          height: '100%',
-                          background: 'linear-gradient(90deg, var(--primary), #ffa726)',
-                          borderRadius: '50px',
-                          transition: 'var(--transition)'
-                        }}></div>
+                        <div style={{ width: `${pct}%`, height: '100%' }}>
+                          <div
+                            className="mi-progress-fill"
+                            style={{
+                              width: '100%',
+                              background: isTop1
+                                ? 'linear-gradient(90deg, #ff782e, #ffb300)'
+                                : 'linear-gradient(90deg, var(--primary), #ffa726)',
+                              animationDelay: `${idx * 80}ms`
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   );
@@ -339,185 +378,236 @@ export const AdminDashboard = () => {
               </div>
             </div>
 
-            {/* Quick business review */}
+            {/* Quick business review (#29 Live Status Pulse + Interactive Stat Rows) */}
             <div className="card" style={{ margin: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div>
-                <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', marginBottom: '12px' }}>
-                  📊 สรุปประมวลผลข้อมูลการค้า
-                </h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px' }}>
+                  <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <BarChart2 size={16} color="var(--primary)" /> สรุปประมวลผลข้อมูลการค้า
+                  </h4>
+                  <span className="mi-live-badge">
+                    <span className="mi-live-dot" />
+                    <span>LIVE</span>
+                    <span className="mi-eq" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.85rem' }}>
+                  <div className="mi-stat-row">
                     <span style={{ color: 'var(--text-muted)' }}>เมนูเครื่องดื่มทั้งหมด</span>
-                    <span style={{ fontWeight: 'bold' }}>{smoothies.length} รายการ</span>
+                    <span style={{ fontWeight: 700, color: 'var(--brown)' }}>
+                      <AnimatedCounter value={smoothies.length} suffix=" รายการ" />
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: '6px' }}>
+                  <div className="mi-stat-row">
                     <span style={{ color: 'var(--text-muted)' }}>ท็อปปิ้งในระบบ</span>
-                    <span style={{ fontWeight: 'bold' }}>{toppings.length} ชนิด</span>
+                    <span style={{ fontWeight: 700, color: 'var(--brown)' }}>
+                      <AnimatedCounter value={toppings.length} suffix=" ชนิด" />
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: '6px' }}>
+                  <div className="mi-stat-row">
                     <span style={{ color: 'var(--text-muted)' }}>ยอดสั่งซื้อรวมทุกสถานะ</span>
-                    <span style={{ fontWeight: 'bold' }}>{orders.length} ออเดอร์</span>
+                    <span style={{ fontWeight: 700, color: 'var(--brown)' }}>
+                      <AnimatedCounter value={orders.length} suffix=" ออเดอร์" />
+                    </span>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: '6px' }}>
+                  <div className="mi-stat-row" style={{ borderBottom: 'none' }}>
                     <span style={{ color: 'var(--text-muted)' }}>สแกนทำรายการรวม (สะสม/แลก)</span>
-                    <span style={{ fontWeight: 'bold' }}>{transactions.length} ครั้ง</span>
+                    <span style={{ fontWeight: 700, color: 'var(--brown)' }}>
+                      <AnimatedCounter value={transactions.length} suffix=" ครั้ง" />
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div style={{
                 marginTop: '16px',
-                padding: '12px',
+                padding: '12px 14px',
                 backgroundColor: 'var(--primary-light)',
-                borderRadius: '8px',
+                borderRadius: '12px',
                 color: 'var(--primary-hover)',
-                fontSize: '0.75rem',
-                lineHeight: 1.5,
+                fontSize: '0.78rem',
+                lineHeight: 1.55,
                 fontWeight: 500
               }}>
-                💡 <b>คำแนะนำร้านค้า:</b> มะม่วงเสาวรสปั่น และสตรอว์เบอร์รีโยเกิร์ตเป็นเมนูที่สร้างรายได้ดีที่สุด แอดมินสามารถปรับราคาขายและแก้ไขรายการได้ในหน้าเครื่องดื่มถัดไป
+                <b>คำแนะนำร้านค้า:</b>{' '}
+                {sortedSellers[0] ? `${sortedSellers[0].name.split(' (')[0]}` : 'เมนูน้ำปั่นยอดฮิต'}
+                {sortedSellers[1] ? ` และ ${sortedSellers[1].name.split(' (')[0]}` : ''} เป็นเมนูที่สร้างยอดขายได้ดีที่สุด แอดมินสามารถปรับราคาขายและจัดการรายการได้ในแท็บจัดการเมนูเครื่องดื่ม
               </div>
             </div>
 
           </div>
 
-          {/* Monthly Revenue Chart */}
-          <div className="card" style={{ marginTop: '20px', margin: '20px 0 0 0' }}>
-            <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <BarChart2 size={16} /> กราฟสรุปยอดขายรายเดือน (ปี 2026)
-            </h4>
+          {/* Monthly Revenue Chart (#26 Staggered Rising Bar Chart + Spotlight Hover) */}
+          {(() => {
+            const monthlyData = [
+              { month: 'ม.ค.', sales: 5400 },
+              { month: 'ก.พ.', sales: 5900 },
+              { month: 'มี.ค.', sales: 6200 },
+              { month: 'เม.ย.', sales: 7500 },
+              { month: 'พ.ค.', sales: 6800 },
+              { month: 'มิ.ย.', sales: 5700 },
+              { month: 'ก.ค.', sales: 6300 },
+              { month: 'ส.ค.', sales: Math.round(revenueMonthly) },
+            ];
+            const rawMax = Math.max(8000, ...monthlyData.map(m => m.sales));
+            const chartMax = Math.ceil(rawMax / 2000) * 2000;
+            const yTicks = [chartMax, Math.round(chartMax * 0.75), Math.round(chartMax * 0.5), Math.round(chartMax * 0.25), 0];
 
-            <div style={{
-              display: 'flex',
-              height: '240px',
-              alignItems: 'flex-end',
-              position: 'relative',
-              paddingLeft: '45px',
-              paddingRight: '15px',
-              paddingBottom: '30px',
-              borderBottom: '1px solid var(--border)'
-            }}>
-              {/* Grid lines and Y-axis labels */}
-              <div style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: '30px',
-                width: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                pointerEvents: 'none',
-                fontSize: '0.7rem',
-                color: 'var(--text-muted)'
-              }}>
-                <div style={{ borderBottom: '1px dashed var(--border)', width: '100%', paddingBottom: '2px', display: 'flex', justifyContent: 'flex-start' }}>
-                  <span>฿8,000</span>
-                </div>
-                <div style={{ borderBottom: '1px dashed var(--border)', width: '100%', paddingBottom: '2px', display: 'flex', justifyContent: 'flex-start' }}>
-                  <span>฿6,000</span>
-                </div>
-                <div style={{ borderBottom: '1px dashed var(--border)', width: '100%', paddingBottom: '2px', display: 'flex', justifyContent: 'flex-start' }}>
-                  <span>฿4,000</span>
-                </div>
-                <div style={{ borderBottom: '1px dashed var(--border)', width: '100%', paddingBottom: '2px', display: 'flex', justifyContent: 'flex-start' }}>
-                  <span>฿2,000</span>
-                </div>
-                <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-start' }}>
-                  <span>฿0</span>
-                </div>
-              </div>
-
-              {/* Bars */}
-              <div style={{ display: 'flex', justifyContent: 'space-around', width: '100%', height: '100%', zIndex: 1, alignItems: 'flex-end' }}>
-                {[
-                  { month: 'ม.ค.', sales: 5400 },
-                  { month: 'ก.พ.', sales: 5900 },
-                  { month: 'มี.ค.', sales: 6200 },
-                  { month: 'เม.ย.', sales: 7500 },
-                  { month: 'พ.ค.', sales: 6800 },
-                  { month: 'มิ.ย.', sales: 5700 },
-                  { month: 'ก.ค.', sales: 6300 },
-                  { month: 'ส.ค.', sales: Math.round(revenueMonthly) },
-                ].map((d, index) => {
-                  const heightPercent = (d.sales / 8000) * 100;
-                  const isHovered = hoveredBarIndex === index;
-                  return (
-                    <div key={index} style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      width: '10%',
-                      height: '100%',
-                      justifyContent: 'flex-end',
-                      position: 'relative'
+            return (
+              <div className="card" style={{ marginTop: '20px', margin: '20px 0 0 0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '8px' }}>
+                  <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', margin: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <BarChart2 size={16} color="var(--primary)" /> กราฟสรุปยอดขายรายเดือน (ปี 2026)
+                  </h4>
+                  {hoveredBarIndex !== null && monthlyData[hoveredBarIndex] && (
+                    <span style={{
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      fontVariantNumeric: 'tabular-nums',
+                      backgroundColor: 'var(--primary-light)',
+                      color: 'var(--primary-hover)',
+                      padding: '4px 12px',
+                      borderRadius: '999px'
                     }}>
+                      เดือน {monthlyData[hoveredBarIndex].month}: ฿{monthlyData[hoveredBarIndex].sales.toLocaleString('th-TH')}
+                    </span>
+                  )}
+                </div>
 
-                      {/* Bar with hover effect */}
+                <div style={{
+                  display: 'flex',
+                  height: '240px',
+                  alignItems: 'flex-end',
+                  position: 'relative',
+                  paddingLeft: '58px',
+                  paddingRight: '15px',
+                  paddingBottom: '30px',
+                  borderBottom: '1px solid var(--border)'
+                }}>
+                  {/* Grid lines and dynamic Y-axis labels */}
+                  <div style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    bottom: '30px',
+                    width: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    pointerEvents: 'none',
+                    fontSize: '0.7rem',
+                    fontVariantNumeric: 'tabular-nums',
+                    color: 'var(--text-muted)'
+                  }}>
+                    {yTicks.map((tick, i) => (
                       <div
-                        onMouseEnter={() => setHoveredBarIndex(index)}
-                        onMouseLeave={() => setHoveredBarIndex(null)}
+                        key={tick}
                         style={{
+                          borderBottom: i < yTicks.length - 1 ? '1px dashed var(--border)' : 'none',
                           width: '100%',
-                          maxWidth: '32px',
-                          height: `${heightPercent}%`,
-                          background: isHovered
-                            ? 'linear-gradient(to top, var(--brown-hover), var(--primary-hover))'
-                            : 'linear-gradient(to top, var(--brown), var(--primary))',
-                          borderRadius: '6px 6px 0 0',
-                          cursor: 'pointer',
-                          position: 'relative',
+                          paddingBottom: '2px',
                           display: 'flex',
-                          justifyContent: 'center',
-                          transition: 'all 0.2s ease-in-out',
-                          transform: isHovered ? 'scaleY(1.05)' : 'none',
-                          boxShadow: isHovered ? '0 4px 12px rgba(0,0,0,0.15)' : 'none'
+                          justifyContent: 'flex-start'
                         }}
                       >
-                        {/* Tooltip */}
-                        <div style={{
-                          position: 'absolute',
-                          bottom: '100%',
-                          marginBottom: '8px',
-                          backgroundColor: 'var(--brown)',
-                          color: 'white',
-                          padding: '4px 8px',
-                          borderRadius: '4px',
-                          fontSize: '0.65rem',
-                          fontWeight: 700,
-                          whiteSpace: 'nowrap',
-                          boxShadow: 'var(--shadow-md)',
-                          opacity: isHovered ? 1 : 0,
-                          transform: isHovered ? 'translateY(0)' : 'translateY(4px)',
-                          transition: 'all 0.2s ease-in-out',
-                          pointerEvents: 'none',
-                          zIndex: 10
-                        }}>
-                          ฿{d.sales.toLocaleString('th-TH')}
-                        </div>
+                        <span>฿{tick.toLocaleString('th-TH')}</span>
                       </div>
+                    ))}
+                  </div>
 
-                      {/* Month Label */}
-                      <span style={{
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        color: 'var(--text-muted)',
-                        marginTop: '8px',
-                        position: 'absolute',
-                        bottom: '-22px'
-                      }}>
-                        {d.month}
-                      </span>
-                    </div>
-                  );
-                })}
+                  {/* Bars */}
+                  <div style={{ display: 'flex', justifyContent: 'space-around', width: '100%', height: '100%', zIndex: 1, alignItems: 'flex-end' }}>
+                    {monthlyData.map((d, index) => {
+                      const heightPercent = Math.max(4, Math.min(100, (d.sales / chartMax) * 100));
+                      const isHovered = hoveredBarIndex === index;
+                      const isDimmed = hoveredBarIndex !== null && !isHovered;
+                      return (
+                        <div key={index} style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          width: '10%',
+                          height: '100%',
+                          justifyContent: 'flex-end',
+                          position: 'relative'
+                        }}>
+
+                          {/* Rising bar wrapper (#26 GPU scaleY) */}
+                          <div
+                            className="mi-chart-bar-wrap"
+                            style={{
+                              height: `${heightPercent}%`,
+                              animationDelay: `${index * 60}ms`
+                            }}
+                          >
+                            <div
+                              className="mi-chart-bar"
+                              onMouseEnter={() => setHoveredBarIndex(index)}
+                              onMouseLeave={() => setHoveredBarIndex(null)}
+                              onClick={() => setHoveredBarIndex(isHovered ? null : index)}
+                              style={{
+                                background: isHovered
+                                  ? 'linear-gradient(to top, var(--brown-hover), var(--primary-hover))'
+                                  : 'linear-gradient(to top, var(--brown), var(--primary))',
+                                opacity: isDimmed ? 0.45 : 1,
+                                transform: isHovered ? 'scaleY(1.04) scaleX(1.08)' : 'scale(1)',
+                                boxShadow: isHovered ? '0 8px 18px rgba(255, 120, 46, 0.35)' : 'none'
+                              }}
+                            >
+                              {/* Floating Tooltip */}
+                              <div style={{
+                                position: 'absolute',
+                                bottom: '100%',
+                                marginBottom: '8px',
+                                backgroundColor: 'var(--brown)',
+                                color: 'white',
+                                padding: '4px 9px',
+                                borderRadius: '6px',
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                fontVariantNumeric: 'tabular-nums',
+                                whiteSpace: 'nowrap',
+                                boxShadow: 'var(--shadow-md)',
+                                opacity: isHovered ? 1 : 0,
+                                transform: isHovered ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(0, 6px, 0) scale(0.92)',
+                                transition: 'opacity 180ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+                                pointerEvents: 'none',
+                                zIndex: 10
+                              }}>
+                                ฿{d.sales.toLocaleString('th-TH')}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Month Label */}
+                          <span style={{
+                            fontSize: '0.75rem',
+                            fontWeight: isHovered ? 700 : 600,
+                            color: isHovered ? 'var(--primary)' : 'var(--text-muted)',
+                            marginTop: '8px',
+                            position: 'absolute',
+                            bottom: '-22px',
+                            transition: 'color 160ms ease'
+                          }}>
+                            {d.month}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div style={{ marginTop: '24px', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'right' }}>
+                  * ข้อมูลของเดือน สิงหาคม คำนวณแบบพลวัตจากยอดขายจริงในปัจจุบัน (แตะหรือชี้ที่แท่งกราฟเพื่อดูยอด)
+                </div>
               </div>
-            </div>
-
-            <div style={{ marginTop: '24px', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'right' }}>
-              * ข้อมูลของเดือน สิงหาคม คำนวณแบบพลวัตจากยอดขายจริงในปัจจุบัน
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Recent Shift Closings Table */}
           <div className="card" style={{ marginTop: '20px', margin: '20px 0 0 0' }}>

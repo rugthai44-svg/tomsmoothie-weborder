@@ -1215,3 +1215,191 @@ header, .app-header {
     transform: none !important;
   }
 }
+
+/* ============================================================================
+   Dashboard Data Micro-Interactions (#25 KPI, #26 Bar Chart, #29 Live, #32 Leaderboard)
+   ============================================================================ */
+@keyframes mi-kpi-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mi-bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mi-bar-rise-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mi-live-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  70%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes mi-eq-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.mi-kpi-card {
+  animation: mi-kpi-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+  will-change: transform;
+}
+
+.mi-kpi-card:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 12px 24px rgba(80, 52, 39, 0.12);
+}
+
+.mi-leaderboard-row {
+  padding: 8px 10px;
+  border-radius: 12px;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+.mi-leaderboard-row:hover {
+  background-color: var(--bg);
+  transform: translate3d(4px, 0, 0);
+}
+
+.mi-leaderboard-row.is-top1 {
+  background: linear-gradient(90deg, rgba(255, 193, 7, 0.14), rgba(255, 120, 46, 0.06));
+  border: 1px solid rgba(255, 179, 0, 0.35);
+}
+
+.mi-progress-fill {
+  height: 100%;
+  border-radius: 50px;
+  transform-origin: left center;
+  animation: mi-bar-grow-x 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.mi-chart-bar-wrap {
+  width: 100%;
+  max-width: 34px;
+  transform-origin: bottom center;
+  animation: mi-bar-rise-y 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.mi-chart-bar {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  transform-origin: bottom center;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms ease, box-shadow 200ms ease;
+}
+
+.mi-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 6px;
+  border-radius: 8px;
+  transition: background-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mi-stat-row:hover {
+  background-color: var(--bg);
+  transform: translate3d(3px, 0, 0);
+}
+
+.mi-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: var(--success-light);
+  color: var(--success);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mi-live-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--success);
+}
+
+.mi-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: var(--success);
+  animation: mi-live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.mi-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.mi-eq span {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background-color: var(--success);
+  transform-origin: bottom center;
+  animation: mi-eq-bar 900ms ease-in-out infinite;
+}
+
+.mi-eq span:nth-child(2) { animation-delay: 180ms; }
+.mi-eq span:nth-child(3) { animation-delay: 360ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-kpi-card,
+  .mi-progress-fill,
+  .mi-chart-bar-wrap,
+  .mi-live-dot::after,
+  .mi-eq span {
+    animation: none !important;
+  }
+  .mi-kpi-card,
+  .mi-leaderboard-row,
+  .mi-chart-bar,
+  .mi-stat-row {
+    transition: none !important;
+  }
+  .mi-kpi-card:hover,
+  .mi-leaderboard-row:hover,
+  .mi-stat-row:hover {
+    transform: none !important;
+  }
+}
