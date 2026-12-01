@@ -109,11 +109,11 @@ export const CustomerPortal = () => {
           if (typeof navigator !== 'undefined' && navigator.vibrate) {
             try { navigator.vibrate([160, 80, 160]); } catch (e) { }
           }
-          triggerToast(`🔔 ออเดอร์ #${order.id} ปั่นเสร็จแล้ว! มารับที่หน้าร้านได้เลยครับ`, 'success');
-          sendBrowserNotification('น้ำปั่นเสร็จแล้ว! 🔔', `ออเดอร์ #${order.id} พร้อมรับที่หน้าร้านแล้วครับ`);
+          triggerToast(`🔔 ออเดอร์ #${order.id} เครื่องดื่มของคุณเสร็จแล้ว! พร้อมเสิร์ฟที่หน้าร้านครับ`, 'success');
+          sendBrowserNotification('เครื่องดื่มของคุณเสร็จแล้ว! 🔔', `ออเดอร์ #${order.id} พร้อมเสิร์ฟที่หน้าร้านแล้วครับ`);
           setReadyAlertOrder(order);
           if (typeof document !== 'undefined') {
-            document.title = `🔔 น้ำปั่นเสร็จแล้ว! (#${order.id})`;
+            document.title = `🔔 เครื่องดื่มเสร็จแล้ว! (#${order.id})`;
           }
         } else if (order.order_status === 'Completed') {
           triggerToast(`✅ ออเดอร์ #${order.id} ส่งมอบสำเร็จ ขอบคุณที่ใช้บริการครับ!`, 'success');
@@ -1622,10 +1622,10 @@ export const CustomerPortal = () => {
             </div>
 
             <h3 id="order-ready-alert-title" style={{ margin: '0 0 6px', fontSize: '1.15rem', fontWeight: 800, color: 'var(--brown)' }}>
-              น้ำปั่นของคุณเสร็จแล้ว!
+              เครื่องดื่มของคุณเสร็จแล้ว!
             </h3>
             <p style={{ margin: '0 0 16px', fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              ออเดอร์ <strong style={{ color: 'var(--primary)' }}>#{readyAlertOrder.id}</strong> พร้อมรับที่หน้าร้านแล้วครับ<br />
+              ออเดอร์ <strong style={{ color: 'var(--primary)' }}>#{readyAlertOrder.id}</strong> พร้อมเสิร์ฟที่หน้าร้านแล้วครับ<br />
               แสดงคิวอาร์โค้ดนี้ให้พนักงานเพื่อรับเครื่องดื่มและสะสมแต้ม
             </p>
 
@@ -1654,7 +1654,7 @@ export const CustomerPortal = () => {
                 handleSetActiveTab('orders');
               }}
             >
-              รับทราบ • ดูหน้าออเดอร์
+              รับทราบ • ไปรับเครื่องดื่ม
             </button>
           </div>
         </div>
