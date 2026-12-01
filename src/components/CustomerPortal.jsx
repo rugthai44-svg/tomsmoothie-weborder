@@ -235,7 +235,7 @@ export const CustomerPortal = () => {
             </div>
           </div>
           <button 
-            onClick={() => setActiveTab('rewards')}
+            onClick={() => handleSetActiveTab('rewards')}
             className="btn btn-primary"
             style={{ width: 'auto', padding: '8px 14px', fontSize: '0.8rem', borderRadius: '30px' }}
           >
