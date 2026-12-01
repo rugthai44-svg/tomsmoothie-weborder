@@ -29,7 +29,21 @@ export const AdminDashboard = () => {
     updateCustomerPoints
   } = useApp();
 
-  const [adminTab, setAdminTab] = useState('analytics'); // 'analytics' | 'menu' | 'members' | 'staff' | 'logs'
+  const [adminTab, setAdminTabState] = useState(() => {
+    try {
+      const saved = localStorage.getItem('tomsmoothie_admin_active_tab');
+      return ['analytics', 'menu', 'members', 'staff', 'logs'].includes(saved) ? saved : 'analytics';
+    } catch (e) {
+      return 'analytics';
+    }
+  }); // 'analytics' | 'menu' | 'members' | 'staff' | 'logs'
+
+  const setAdminTab = (tab) => {
+    setAdminTabState(tab);
+    try {
+      localStorage.setItem('tomsmoothie_admin_active_tab', tab);
+    } catch (e) { }
+  };
   const [hoveredBarIndex, setHoveredBarIndex] = useState(null);
 
   // Menu form states
