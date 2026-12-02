@@ -55,6 +55,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -62,6 +65,9 @@ body {
   background-color: var(--bg);
   color: var(--text);
   line-height: 1.6;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   touch-action: manipulation;
@@ -93,6 +99,7 @@ button, a, input, select, textarea {
 .app-container {
   min-height: 100vh;
   min-height: 100dvh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   max-width: 1200px;
@@ -101,7 +108,7 @@ button, a, input, select, textarea {
   box-shadow: 0 0 30px rgba(80, 52, 39, 0.05);
   position: relative;
   padding-bottom: calc(20px + var(--sab));
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 @media (max-width: 767px) {
@@ -113,7 +120,7 @@ button, a, input, select, textarea {
 
 header, .app-header {
   background-color: var(--bg-card);
-  padding: calc(12px + var(--sat)) 16px 12px;
+  padding: calc(10px + var(--sat)) 14px 10px;
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -122,6 +129,21 @@ header, .app-header {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  header, .app-header {
+    padding: calc(10px + var(--sat)) 12px 10px;
+    gap: 6px;
+  }
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    font-size: 16px;
+  }
 }
 
 .logo-container {
@@ -376,25 +398,29 @@ header, .app-header {
 /* Tabs */
 .tabs-container {
   display: flex;
+  width: 100%;
   background-color: var(--brown-pale);
   padding: 4px;
   border-radius: var(--radius-md);
   margin-bottom: 16px;
+  gap: 4px;
 }
 
 .tab-btn {
   flex: 1;
-  padding: 10px;
+  min-width: 0;
+  padding: 9px 6px;
   border: none;
   background: transparent;
   font-family: var(--font-family);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: clamp(0.76rem, 3.2vw, 0.9rem);
   color: var(--brown-light);
   cursor: pointer;
   border-radius: calc(var(--radius-md) - 4px);
   transition: var(--transition);
   text-align: center;
+  white-space: nowrap;
 }
 
 .tab-btn.active {
@@ -477,16 +503,22 @@ header, .app-header {
 
 /* Sweetness Customizer Radio Group */
 .sweetness-options {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   margin: 8px 0 16px;
 }
 
+@media (min-width: 440px) {
+  .sweetness-options {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 .sweetness-btn {
-  flex: 1;
   text-align: center;
   border: 1px solid var(--border);
-  padding: 10px 4px;
+  padding: 10px 6px;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: var(--transition);
@@ -504,21 +536,24 @@ header, .app-header {
 /* Toast Message */
 .toast {
   position: fixed;
-  bottom: 90px;
+  bottom: calc(90px + var(--sab));
   left: 50%;
   transform: translateX(-50%);
   background-color: var(--brown);
   color: white;
-  padding: 12px 20px;
-  border-radius: 50px;
-  font-size: 0.9rem;
+  padding: 12px 18px;
+  border-radius: 24px;
+  font-size: 0.86rem;
   font-weight: 500;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   box-shadow: var(--shadow-lg);
   z-index: 1001;
-  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  white-space: normal;
+  text-align: center;
   animation: pop-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
@@ -849,18 +884,26 @@ header, .app-header {
 /* Responsive Desktop-First layout utilities */
 .desktop-grid-2col {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.desktop-grid-2col > *,
+.desktop-grid-equal > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (min-width: 768px) {
   .desktop-grid-2col {
-    grid-template-columns: 1.6fr 1fr;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
   
   .desktop-grid-equal {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 20px;
   }
 }
@@ -910,7 +953,8 @@ header, .app-header {
 }
 
 .desktop-hidden {
-  display: inherit;
+  display: block;
+  width: 100%;
 }
 
 @media (min-width: 768px) {

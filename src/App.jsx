@@ -41,7 +41,7 @@ const AppContent = () => {
               color: 'var(--brown)',
               padding: '4px 8px',
               borderRadius: '20px',
-              maxWidth: '150px',
+              maxWidth: 'clamp(96px, 32vw, 150px)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -79,7 +79,7 @@ const AppContent = () => {
       </header>
 
       {/* 4. Core Router Navigation based on Role */}
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1, width: '100%', minWidth: 0 }}>
         {!currentUser ? (
           <AuthPortal />
         ) : (

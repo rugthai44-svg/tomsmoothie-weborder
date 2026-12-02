@@ -270,7 +270,7 @@ export const CustomerPortal = () => {
   const totalCups = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', paddingBottom: '90px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', maxWidth: '100%', minWidth: 0, paddingBottom: '90px' }}>
       
       {/* Desktop Top Tabs Navigation */}
       <div className="desktop-tabs" style={{ 
@@ -329,6 +329,8 @@ export const CustomerPortal = () => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          gap: '10px',
+          flexWrap: 'wrap',
           backdropFilter: 'blur(5px)'
         }}>
           <div>
@@ -539,45 +541,45 @@ export const CustomerPortal = () => {
       )}
 
       {/* Tabs - Mobile only */}
-      <div className="desktop-hidden" style={{ padding: '16px 16px 0 16px' }}>
+      <div className="desktop-hidden" style={{ padding: '14px 14px 0 14px' }}>
         <div className="tabs-container" style={{ margin: 0 }}>
           <button 
             className={`tab-btn ${activeTab === 'menu' ? 'active' : ''}`}
             onClick={() => handleSetActiveTab('menu')}
-            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
           >
-            <Coffee size={15} /> เมนูน้ำปั่น
+            <Coffee size={14} style={{ flexShrink: 0 }} /> เมนูน้ำปั่น
           </button>
           <button 
             className={`tab-btn ${activeTab === 'rewards' ? 'active' : ''}`}
             onClick={() => handleSetActiveTab('rewards')}
-            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
           >
-            <Award size={15} /> สะสมแต้ม
+            <Award size={14} style={{ flexShrink: 0 }} /> สะสมแต้ม
           </button>
           <button 
             className={`tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
             onClick={() => handleSetActiveTab('orders')}
-            style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+            style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
           >
-            <ClipboardList size={15} /> ออเดอร์
+            <ClipboardList size={14} style={{ flexShrink: 0 }} /> ออเดอร์
             {activeOrders.length > 0 && (
-              <span className="nav-badge" style={{ right: '6px', top: '6px' }}>{activeOrders.length}</span>
+              <span className="nav-badge" style={{ position: 'static', marginLeft: '2px', border: 'none' }}>{activeOrders.length}</span>
             )}
           </button>
         </div>
       </div>
 
       {/* 2. Content views */}
-      <div style={{ padding: '16px' }}>
+      <div style={{ padding: 'clamp(12px, 3.5vw, 16px)', width: '100%', minWidth: 0 }}>
 
         {/* ================= MENU TAB ================= */}
         {activeTab === 'menu' && (
           <div className="desktop-grid-2col">
             {/* Left Column: Menu Items */}
-            <div>
+            <div style={{ minWidth: 0, width: '100%' }}>
               {/* Best Sellers Carousel Section */}
-              <div style={{ marginBottom: '24px' }}>
+              <div style={{ marginBottom: '22px', width: '100%', minWidth: 0 }}>
                 <h4 style={{ color: 'var(--brown)', fontWeight: 700, fontSize: '0.95rem', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Flame size={16} color="var(--primary)" fill="var(--primary)" />
                   🔥 5 อันดับเมนูยอดฮิต (Best Sellers)
@@ -585,22 +587,25 @@ export const CustomerPortal = () => {
                 
                 <div style={{ 
                   display: 'flex', 
-                  gap: '12px', 
+                  gap: '10px', 
                   overflowX: 'auto', 
+                  maxWidth: '100%',
                   paddingBottom: '8px',
                   scrollbarWidth: 'none',
-                  WebkitOverflowScrolling: 'touch'
+                  WebkitOverflowScrolling: 'touch',
+                  scrollSnapType: 'x proximity'
                 }}>
                   {bestSellers.map((item, idx) => (
                     <div 
                       key={item.id}
                       onClick={() => openCustomizer(item)}
                       style={{
-                        flex: '0 0 130px',
+                        flex: '0 0 124px',
+                        scrollSnapAlign: 'start',
                         backgroundColor: 'white',
                         border: '1px solid var(--border)',
                         borderRadius: 'var(--radius-md)',
-                        padding: '12px',
+                        padding: '10px',
                         textAlign: 'center',
                         cursor: 'pointer',
                         boxShadow: 'var(--shadow-sm)',
@@ -659,7 +664,7 @@ export const CustomerPortal = () => {
               </h4>
 
               {/* Category Filter Pills */}
-              <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', overflowX: 'auto', paddingBottom: '4px', scrollbarWidth: 'none' }}>
+              <div style={{ display: 'flex', gap: '8px', marginBottom: '14px', overflowX: 'auto', maxWidth: '100%', paddingBottom: '4px', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
                 {[
                   { id: 'ALL', label: '🥤 ทั้งหมด', color: 'var(--brown)' },
                   { id: 'Smoothie', label: '🍧 เมนูปั่น', color: 'var(--primary)' },
@@ -671,7 +676,7 @@ export const CustomerPortal = () => {
                     type="button"
                     onClick={() => setSelectedCategory(cat.id)}
                     style={{
-                      padding: '8px 16px',
+                      padding: '8px 14px',
                       borderRadius: '20px',
                       border: '1px solid var(--border)',
                       backgroundColor: selectedCategory === cat.id ? 'var(--brown)' : 'white',
@@ -681,6 +686,7 @@ export const CustomerPortal = () => {
                       cursor: 'pointer',
                       transition: 'var(--transition)',
                       whiteSpace: 'nowrap',
+                      flexShrink: 0,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '4px'
@@ -691,7 +697,7 @@ export const CustomerPortal = () => {
                 ))}
               </div>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%' }}>
                 {smoothies
                   .filter(item => selectedCategory === 'ALL' || item.category === selectedCategory)
                   .map(item => (
@@ -703,19 +709,21 @@ export const CustomerPortal = () => {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      padding: '12px 14px',
+                      width: '100%',
+                      maxWidth: '100%',
+                      padding: '12px',
                       margin: 0,
                       cursor: 'pointer',
-                      gap: '12px',
+                      gap: '10px',
                       border: '1px solid var(--border)',
                       boxShadow: 'var(--shadow-sm)'
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
-                      <ItemImage src={item.image_url} alt={item.name} size={54} borderRadius={14} />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+                      <ItemImage src={item.image_url} alt={item.name} size={52} borderRadius={12} />
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <h5 style={{ 
-                          fontSize: '0.92rem', 
+                          fontSize: 'clamp(0.85rem, 3.6vw, 0.94rem)', 
                           color: 'var(--brown)', 
                           fontWeight: 700, 
                           lineHeight: '1.3',
@@ -761,13 +769,14 @@ export const CustomerPortal = () => {
                       justifyContent: 'center',
                       gap: '4px', 
                       flexShrink: 0,
-                      minWidth: '60px'
+                      minWidth: '58px'
                     }}>
                       <span style={{ 
                         color: 'var(--primary)', 
                         fontWeight: 800, 
-                        fontSize: '1.15rem',
-                        lineHeight: 1
+                        fontSize: 'clamp(1rem, 4.4vw, 1.15rem)',
+                        lineHeight: 1,
+                        whiteSpace: 'nowrap'
                       }}>
                         ฿{item.base_price}
                       </span>
@@ -778,6 +787,7 @@ export const CustomerPortal = () => {
                         borderRadius: '20px',
                         fontSize: '0.72rem',
                         fontWeight: 800,
+                        whiteSpace: 'nowrap',
                         border: '1px solid rgba(255, 120, 46, 0.2)'
                       }}>
                         + สั่ง
@@ -1175,7 +1185,7 @@ export const CustomerPortal = () => {
           className="desktop-hidden mi-cart-bar-pop"
           style={{
             position: 'fixed',
-            bottom: '72px', // Float just above bottom nav
+            bottom: 'calc(70px + var(--sab))', // Float just above bottom nav + iOS safe area
             left: '50%',
             transform: 'translateX(-50%)',
             width: 'calc(100% - 24px)',

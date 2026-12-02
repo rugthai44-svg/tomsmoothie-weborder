@@ -334,7 +334,7 @@ export const AdminDashboard = () => {
       {adminTab === 'analytics' && (
         <div>
           {/* Revenue metrics row (#25 KPI Counter + Staggered Lift Cards) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 155px), 1fr))', gap: '14px', marginBottom: '24px' }}>
             <div className="card mi-kpi-card" style={{ borderLeft: '4px solid var(--primary)', margin: 0, animationDelay: '0ms' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 600 }}>
                 <span>{selectedDate === todayKey ? 'รายได้วันนี้ (วันนี้)' : 'รายได้รายวัน (วันที่เลือก)'}</span>
@@ -417,7 +417,7 @@ export const AdminDashboard = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
 
             {/* Best Sellers Analytics (#32 Leaderboard with Gold #1 Highlight + GPU ScaleX Bars) */}
             <div className="card" style={{ margin: 0 }}>
@@ -799,7 +799,7 @@ export const AdminDashboard = () => {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '20px' }}>
 
             {/* 1. SMOOTHIES TABLE */}
             <div className="card" style={{ padding: '16px 20px', margin: 0 }}>
@@ -940,7 +940,7 @@ export const AdminDashboard = () => {
 
       {/* ================= ADMIN TAB: STAFF MANAGEMENT ================= */}
       {adminTab === 'staff' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
 
           {/* Add Staff form */}
           <div className="card" style={{ margin: 0, height: 'fit-content' }}>
