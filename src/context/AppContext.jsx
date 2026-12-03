@@ -28,19 +28,53 @@ export const AppProvider = ({ children }) => {
   // Custom states for notifications and simulator experience
   const [toast, setToast] = useState(null);
 
-  // 1. Fetch Users from Supabase (Exclude password_hash for security)
-  const fetchUsers = async () => {
+  // Safe user columns (never expose password_hash in API responses)
+  const USER_PUBLIC_COLUMNS = 'id, full_name, email, phone, role, member_code, current_points, is_active, created_at, auth_provider, google_id';
+  const USER_CORE_COLUMNS = 'id, full_name, email, phone, role, member_code, current_points, is_active, created_at';
+
+  // Helper: Always read fresh active user (avoids stale closure in Realtime & polling intervals)
+  const getActiveUser = (explicitUser = null) => {
+    if (explicitUser) return explicitUser;
     try {
-      let { data: dbUsers, error: usersErr } = await supabase
+      const raw = localStorage.getItem('tomsmoothie_current_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // 1. Fetch Users from Supabase (Strictly gated by login & role; never exposes password_hash)
+  const fetchUsers = async (targetUser = null) => {
+    const activeUser = getActiveUser(targetUser);
+    if (!activeUser) {
+      setUsers([]);
+      return false;
+    }
+
+    const isStaffOrAdmin = activeUser.role === 'ADMIN' || activeUser.role === 'STAFF';
+
+    try {
+      let query = supabase
         .from('tomsmoothie_users')
-        .select('id, full_name, email, phone, role, member_code, current_points, is_active, created_at, auth_provider, google_id');
+        .select(USER_PUBLIC_COLUMNS);
+
+      // Customers may only fetch their own profile row, never other users' PII
+      if (!isStaffOrAdmin) {
+        query = query.eq('id', activeUser.id);
+      }
+
+      let { data: dbUsers, error: usersErr } = await query;
 
       // Fallback to core columns if optional columns (auth_provider, google_id) do not exist in schema
       if (usersErr) {
         console.warn('Supabase fetchUsers extended columns warning, retrying core columns:', usersErr.message);
-        const fallbackRes = await supabase
+        let fallbackQuery = supabase
           .from('tomsmoothie_users')
-          .select('id, full_name, email, phone, role, member_code, current_points, is_active, created_at');
+          .select(USER_CORE_COLUMNS);
+        if (!isStaffOrAdmin) {
+          fallbackQuery = fallbackQuery.eq('id', activeUser.id);
+        }
+        const fallbackRes = await fallbackQuery;
         dbUsers = fallbackRes.data;
         usersErr = fallbackRes.error;
       }
@@ -52,21 +86,13 @@ export const AppProvider = ({ children }) => {
           phone_number: u.phone || u.phone_number || ''
         }));
 
-        // Merge with initial mock users so default demo accounts always exist
-        const initialUsers = mockDb.getUsers().map(u => {
-          const safe = { ...u };
-          delete safe.password_hash;
-          return safe;
-        });
-        const merged = [...normalizedDbUsers];
-        initialUsers.forEach(initUser => {
-          if (!merged.some(u => u.email.toLowerCase() === initUser.email.toLowerCase())) {
-            merged.push(initUser);
-          }
-        });
-
-        setUsers(merged);
-        mockDb.saveUsers(merged);
+        if (isStaffOrAdmin) {
+          setUsers(normalizedDbUsers);
+          mockDb.saveUsers(normalizedDbUsers);
+        } else {
+          // For customers, keep only their own profile in memory
+          setUsers(normalizedDbUsers);
+        }
         return true;
       }
     } catch (err) {
@@ -74,11 +100,13 @@ export const AppProvider = ({ children }) => {
     }
 
     // Fallback to local mockDb if Supabase fetch fails so UI is never stuck empty
-    const localUsers = mockDb.getUsers().map(u => {
-      const safe = { ...u };
-      delete safe.password_hash;
-      return safe;
-    });
+    const localUsers = mockDb.getUsers()
+      .filter(u => isStaffOrAdmin || u.id === activeUser.id)
+      .map(u => {
+        const safe = { ...u };
+        delete safe.password_hash;
+        return safe;
+      });
     if (localUsers.length > 0) {
       setUsers(localUsers);
     }
@@ -102,8 +130,11 @@ export const AppProvider = ({ children }) => {
     }));
   };
 
-  // 2. Fetch Menu Items (from Supabase if available, fallback to mockDb)
-  const fetchMenuItems = async () => {
+  // 2. Fetch Menu Items (Only after login; from Supabase if available, fallback to mockDb)
+  const fetchMenuItems = async (targetUser = null) => {
+    const activeUser = getActiveUser(targetUser);
+    if (!activeUser) return false;
+
     try {
       const { data: dbMenu, error: menuErr } = await supabase
         .from('tomsmoothie_menu_items')
@@ -143,19 +174,14 @@ export const AppProvider = ({ children }) => {
     return false;
   };
 
-  // Helper: Always read fresh active user (avoids stale closure in Realtime & polling intervals)
-  const getActiveUser = (explicitUser = null) => {
-    if (explicitUser) return explicitUser;
-    try {
-      const raw = localStorage.getItem('tomsmoothie_current_user');
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
-  };
-
-  // 3. Fetch Orders (with nested items)
+  // 3. Fetch Orders (Strictly requires logged-in user; Customers only see their own orders)
   const fetchOrders = async (targetUser = null) => {
+    const activeUser = getActiveUser(targetUser);
+    if (!activeUser) {
+      setOrders([]);
+      return false;
+    }
+
     try {
       let query = supabase
         .from('tomsmoothie_orders')
@@ -165,10 +191,8 @@ export const AppProvider = ({ children }) => {
         `)
         .order('created_at', { ascending: false });
 
-      const activeUser = getActiveUser(targetUser);
-
       // If user is a customer, fetch only their own orders; Staff & Admin always get all orders
-      if (activeUser && activeUser.role === 'CUSTOMER') {
+      if (activeUser.role === 'CUSTOMER') {
         query = query.eq('customer_id', activeUser.id);
       }
 
@@ -185,18 +209,22 @@ export const AppProvider = ({ children }) => {
     return false;
   };
 
-  // 4. Fetch Point Transactions
+  // 4. Fetch Point Transactions (Strictly requires logged-in user; Customers only see their own)
   const fetchTransactions = async (targetUser = null) => {
+    const activeUser = getActiveUser(targetUser);
+    if (!activeUser) {
+      setTransactions([]);
+      return false;
+    }
+
     try {
       let query = supabase
         .from('tomsmoothie_point_transactions')
         .select('*')
         .order('created_at', { ascending: false });
 
-      const activeUser = getActiveUser(targetUser);
-
       // If user is a customer, fetch only their own point transactions; Staff & Admin get all
-      if (activeUser && activeUser.role === 'CUSTOMER') {
+      if (activeUser.role === 'CUSTOMER') {
         query = query.eq('customer_id', activeUser.id);
       }
 
@@ -213,8 +241,14 @@ export const AppProvider = ({ children }) => {
     return false;
   };
 
-  // 5. Fetch Daily Closings
-  const fetchDailyClosings = async () => {
+  // 5. Fetch Daily Closings (Staff & Admin only)
+  const fetchDailyClosings = async (targetUser = null) => {
+    const activeUser = getActiveUser(targetUser);
+    if (!activeUser || (activeUser.role !== 'ADMIN' && activeUser.role !== 'STAFF')) {
+      setDailyClosings([]);
+      return false;
+    }
+
     try {
       const { data: dbClosings, error: closingsErr } = await supabase
         .from('tomsmoothie_daily_closings')
@@ -232,17 +266,23 @@ export const AppProvider = ({ children }) => {
     return false;
   };
 
-  // Master fetch function to synchronize all tables
-  const fetchAllData = async (isInitial = false) => {
+  // Master fetch function to synchronize tables allowed for the active logged-in user
+  const fetchAllData = async (isInitial = false, targetUser = null) => {
+    const activeUser = getActiveUser(targetUser);
+    if (!activeUser) return;
+
     if (!isInitial) setIsSyncing(true);
     try {
-      const [uOk, mOk, oOk, tOk, cOk] = await Promise.all([
-        fetchUsers(),
-        fetchMenuItems(),
-        fetchOrders(),
-        fetchTransactions(),
-        fetchDailyClosings()
-      ]);
+      const isStaffOrAdmin = activeUser.role === 'ADMIN' || activeUser.role === 'STAFF';
+      const tasks = [
+        fetchUsers(activeUser),
+        fetchMenuItems(activeUser),
+        fetchOrders(activeUser),
+        fetchTransactions(activeUser),
+        isStaffOrAdmin ? fetchDailyClosings(activeUser) : Promise.resolve(false)
+      ];
+
+      const [uOk, mOk, oOk, tOk, cOk] = await Promise.all(tasks);
 
       const connected = uOk || mOk || oOk || tOk || cOk;
       setIsDbConnected(connected);
@@ -291,86 +331,91 @@ export const AppProvider = ({ children }) => {
     }
   }, [users, currentUser]);
 
-  // Main Effect: Continuous Supabase Connection (Realtime Channels + Keep-Alive Polling)
+  // Main Effect: Continuous Supabase Connection ONLY while a user is logged in
+  // Prevents leaking users/orders/transactions/closings on the unauthenticated login screen
   useEffect(() => {
-    let isMounted = true;
+    if (!currentUser?.id) {
+      setIsRealtimeActive(false);
+      return;
+    }
 
-    // 1. Initial Load
-    fetchAllData(true).then(() => {
-      // Sync current user session on initial load
-      const savedUser = localStorage.getItem('tomsmoothie_current_user');
-      if (savedUser) {
-        try {
-          const parsed = JSON.parse(savedUser);
-          const initialUsers = mockDb.getUsers();
-          const fresh = initialUsers.find(u => u.id === parsed.id || u.email.toLowerCase() === (parsed.email || '').toLowerCase());
-          if (fresh) {
-            setCurrentUser(fresh);
-            localStorage.setItem('tomsmoothie_current_user', JSON.stringify(fresh));
-          } else {
-            setCurrentUser(parsed);
-          }
-        } catch (e) { }
+    let isMounted = true;
+    const isStaffOrAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'STAFF';
+
+    // 1. Initial Load for the authenticated user
+    fetchAllData(true, currentUser);
+
+    // 2. Realtime WebSocket subscription scoped by role
+    let channel = supabase.channel(`tomsmoothie-live-${currentUser.role}-${currentUser.id}`);
+
+    if (isStaffOrAdmin) {
+      channel = channel
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_orders' },
+          () => { if (isMounted) fetchOrders(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_order_items' },
+          () => { if (isMounted) fetchOrders(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_users' },
+          () => { if (isMounted) fetchUsers(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_point_transactions' },
+          () => { if (isMounted) fetchTransactions(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_daily_closings' },
+          () => { if (isMounted) fetchDailyClosings(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_menu_items' },
+          () => { if (isMounted) fetchMenuItems(); }
+        );
+    } else {
+      // Customer: subscribe only to own rows and public menu items
+      channel = channel
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_orders', filter: `customer_id=eq.${currentUser.id}` },
+          () => { if (isMounted) fetchOrders(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_users', filter: `id=eq.${currentUser.id}` },
+          () => { if (isMounted) fetchUsers(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_point_transactions', filter: `customer_id=eq.${currentUser.id}` },
+          () => { if (isMounted) fetchTransactions(); }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'tomsmoothie_menu_items' },
+          () => { if (isMounted) fetchMenuItems(); }
+        );
+    }
+
+    channel.subscribe((status) => {
+      if (!isMounted) return;
+      if (status === 'SUBSCRIBED') {
+        setIsRealtimeActive(true);
+        setIsDbConnected(true);
+      } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        setIsRealtimeActive(false);
       }
     });
 
-    // 2. Realtime WebSocket subscription for instant live updates across devices
-    const channel = supabase
-      .channel('tomsmoothie-live-realtime-channel')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'tomsmoothie_orders' },
-        () => {
-          if (isMounted) fetchOrders();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'tomsmoothie_order_items' },
-        () => {
-          if (isMounted) fetchOrders();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'tomsmoothie_users' },
-        () => {
-          if (isMounted) fetchUsers();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'tomsmoothie_point_transactions' },
-        () => {
-          if (isMounted) fetchTransactions();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'tomsmoothie_daily_closings' },
-        () => {
-          if (isMounted) fetchDailyClosings();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'tomsmoothie_menu_items' },
-        () => {
-          if (isMounted) fetchMenuItems();
-        }
-      )
-      .subscribe((status) => {
-        if (!isMounted) return;
-        if (status === 'SUBSCRIBED') {
-          setIsRealtimeActive(true);
-          setIsDbConnected(true);
-        } else if (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setIsRealtimeActive(false);
-        }
-      });
-
-    // 3. Heartbeat Polling every 4 seconds to guarantee continuous connection
-    // even if Supabase Realtime publication is disabled or mobile browser sleeps
+    // 3. Heartbeat Polling every 4 seconds (only while logged in and tab is visible)
     const pollInterval = setInterval(() => {
       if (isMounted && typeof document !== 'undefined' && document.visibilityState === 'visible') {
         fetchAllData(false);
@@ -396,7 +441,7 @@ export const AppProvider = ({ children }) => {
       window.removeEventListener('focus', handleReactivate);
       window.removeEventListener('online', handleReactivate);
     };
-  }, []);
+  }, [currentUser?.id, currentUser?.role]);
 
   // Quick helper to display a brief visual toast
   const triggerToast = (message, type = 'info') => {
@@ -415,32 +460,52 @@ export const AppProvider = ({ children }) => {
   };
 
   // Auth Operations
-  const login = async (email, password) => {
+  const login = async (email, password, expectedRole = null) => {
     const trimmedEmail = (email || '').trim().toLowerCase();
     let foundUser = null;
 
-    // 1. Try Supabase
+    // 1. Try Supabase (verify password server-side via filter; never return password_hash in response)
     try {
-      const { data: dbUser, error } = await supabase
+      let { data: dbUser, error } = await supabase
         .from('tomsmoothie_users')
-        .select('*')
+        .select(USER_PUBLIC_COLUMNS)
         .ilike('email', trimmedEmail)
+        .eq('password_hash', password)
+        .neq('password_hash', 'GOOGLE-OAUTH')
         .maybeSingle();
 
+      if (error) {
+        const fallbackRes = await supabase
+          .from('tomsmoothie_users')
+          .select(USER_CORE_COLUMNS)
+          .ilike('email', trimmedEmail)
+          .eq('password_hash', password)
+          .neq('password_hash', 'GOOGLE-OAUTH')
+          .maybeSingle();
+        dbUser = fallbackRes.data;
+        error = fallbackRes.error;
+      }
+
       if (!error && dbUser) {
-        if (dbUser.password_hash === 'GOOGLE-OAUTH') {
+        foundUser = dbUser;
+      } else if (!error && !dbUser) {
+        // Check if this email is a Google-only account without exposing user PII or password
+        const { data: oauthCheck } = await supabase
+          .from('tomsmoothie_users')
+          .select('auth_provider')
+          .ilike('email', trimmedEmail)
+          .eq('password_hash', 'GOOGLE-OAUTH')
+          .maybeSingle();
+        if (oauthCheck) {
           triggerToast('บัญชีนี้ลงทะเบียนด้วย Google กรุณากดเข้าสู่ระบบด้วย Google', 'warning');
           return { success: false, message: 'บัญชีนี้ลงทะเบียนด้วย Google กรุณากดเข้าสู่ระบบด้วย Google' };
-        }
-        if (isPasswordMatch(dbUser, password)) {
-          foundUser = dbUser;
         }
       }
     } catch (e) {
       console.warn('Supabase login check failed, trying local DB:', e);
     }
 
-    // 2. Fallback to in-memory users state or mockDb
+    // 2. Fallback to local mockDb (demo accounts when offline)
     if (!foundUser) {
       const localPool = mockDb.getUsers();
       const localUser = localPool.find(u => (u.email || '').toLowerCase() === trimmedEmail);
@@ -460,6 +525,10 @@ export const AppProvider = ({ children }) => {
       return { success: false, message: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' };
     }
 
+    if (expectedRole && foundUser.role !== expectedRole) {
+      return { success: false, message: 'สิทธิ์การเข้าใช้งานไม่ถูกต้องสำหรับหน้าล็อกอินบทบาทนี้' };
+    }
+
     if (!foundUser.is_active) {
       triggerToast('บัญชีนี้ถูกปิดใช้งานชั่วคราว', 'danger');
       return { success: false, message: 'บัญชีนี้ถูกปิดใช้งาน' };
@@ -473,10 +542,8 @@ export const AppProvider = ({ children }) => {
     // Security: Never retain plaintext password in active session state or localStorage
     delete normalizedUser.password_hash;
 
-    setCurrentUser(normalizedUser);
     localStorage.setItem('tomsmoothie_current_user', JSON.stringify(normalizedUser));
-    fetchOrders(normalizedUser);
-    fetchTransactions(normalizedUser);
+    setCurrentUser(normalizedUser);
     triggerToast(`ยินดีต้อนรับคุณ ${normalizedUser.full_name}`, 'success');
     return { success: true, user: normalizedUser };
   };
@@ -484,12 +551,18 @@ export const AppProvider = ({ children }) => {
   const registerCustomer = async (data) => {
     const trimmedEmail = (data.email || '').trim().toLowerCase();
 
-    // Check if email already exists locally or in db
-    const localPool = users.length > 0 ? users : mockDb.getUsers();
-    if (localPool.some(u => (u.email || '').toLowerCase() === trimmedEmail)) {
-      triggerToast('อีเมลนี้ถูกใช้งานแล้ว', 'danger');
-      return { success: false, message: 'อีเมลนี้ถูกใช้งานแล้ว' };
-    }
+    // Check if email already exists in Supabase (fetch only id, never full user list)
+    try {
+      const { data: existing } = await supabase
+        .from('tomsmoothie_users')
+        .select('id')
+        .ilike('email', trimmedEmail)
+        .maybeSingle();
+      if (existing) {
+        triggerToast('อีเมลนี้ถูกใช้งานแล้ว', 'danger');
+        return { success: false, message: 'อีเมลนี้ถูกใช้งานแล้ว' };
+      }
+    } catch (e) { }
 
     const randCode = 'MEMBER' + Math.floor(100 + Math.random() * 900);
     const newUser = {
@@ -521,7 +594,7 @@ export const AppProvider = ({ children }) => {
           created_at: newUser.created_at,
           is_active: true
         }])
-        .select()
+        .select('id')
         .single();
 
       if (dbUser) {
@@ -531,22 +604,27 @@ export const AppProvider = ({ children }) => {
       console.warn('Supabase customer insert warning, saved to local DB:', e);
     }
 
-    const updatedUsers = [...users, newUser];
-    setUsers(updatedUsers);
-    mockDb.saveUsers(updatedUsers);
+    const safeUser = { ...newUser };
+    delete safeUser.password_hash;
     triggerToast('สมัครสมาชิกสำเร็จเรียบร้อยแล้ว กรุณาเข้าสู่ระบบ', 'success');
-    return { success: true, user: newUser };
+    return { success: true, user: safeUser };
   };
 
   const registerAdmin = async (data) => {
     const trimmedEmail = (data.email || '').trim().toLowerCase();
 
-    // Check if email exists
-    const localPool = users.length > 0 ? users : mockDb.getUsers();
-    if (localPool.some(u => (u.email || '').toLowerCase() === trimmedEmail)) {
-      triggerToast('อีเมลนี้ถูกใช้งานแล้วในระบบ', 'danger');
-      return { success: false, message: 'อีเมลนี้ถูกใช้งานแล้วในระบบ' };
-    }
+    // Check if email exists in Supabase (fetch only id, never full user list)
+    try {
+      const { data: existing } = await supabase
+        .from('tomsmoothie_users')
+        .select('id')
+        .ilike('email', trimmedEmail)
+        .maybeSingle();
+      if (existing) {
+        triggerToast('อีเมลนี้ถูกใช้งานแล้วในระบบ', 'danger');
+        return { success: false, message: 'อีเมลนี้ถูกใช้งานแล้วในระบบ' };
+      }
+    } catch (e) { }
 
     const randCode = 'ADMIN' + Math.floor(100 + Math.random() * 900);
     const newAdmin = {
@@ -578,7 +656,7 @@ export const AppProvider = ({ children }) => {
           created_at: newAdmin.created_at,
           is_active: true
         }])
-        .select()
+        .select('id')
         .single();
 
       if (dbUser) {
@@ -588,13 +666,13 @@ export const AppProvider = ({ children }) => {
       console.warn('Supabase admin insert warning, saved to local DB:', e);
     }
 
-    const updatedUsers = [...users, newAdmin];
-    setUsers(updatedUsers);
-    mockDb.saveUsers(updatedUsers);
-    setCurrentUser(newAdmin);
-    localStorage.setItem('tomsmoothie_current_user', JSON.stringify(newAdmin));
-    triggerToast(`ยินดีต้อนรับผู้ดูแลระบบท่านใหม่ คุณ ${newAdmin.full_name}`, 'success');
-    return { success: true, user: newAdmin };
+    const safeAdmin = { ...newAdmin };
+    delete safeAdmin.password_hash;
+
+    localStorage.setItem('tomsmoothie_current_user', JSON.stringify(safeAdmin));
+    setCurrentUser(safeAdmin);
+    triggerToast(`ยินดีต้อนรับผู้ดูแลระบบท่านใหม่ คุณ ${safeAdmin.full_name}`, 'success');
+    return { success: true, user: safeAdmin };
   };
 
   const logout = async () => {
@@ -602,10 +680,18 @@ export const AppProvider = ({ children }) => {
       await supabase.auth.signOut();
     } catch (e) { }
     setCurrentUser(null);
+    setUsers([]);
+    setMenuItems([]);
     setOrders([]);
     setTransactions([]);
+    setDailyClosings([]);
+    setIsRealtimeActive(false);
     localStorage.removeItem('tomsmoothie_current_user');
     localStorage.removeItem('tomsmoothie_session_token');
+    localStorage.removeItem('tomsmoothie_users');
+    localStorage.removeItem('tomsmoothie_orders');
+    localStorage.removeItem('tomsmoothie_point_transactions');
+    localStorage.removeItem('tomsmoothie_daily_closings');
     triggerToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
   };
 
@@ -614,16 +700,24 @@ export const AppProvider = ({ children }) => {
     let user = null;
 
     try {
-      const { data: dbUser } = await supabase
+      let { data: dbUser, error } = await supabase
         .from('tomsmoothie_users')
-        .select('*')
+        .select(USER_PUBLIC_COLUMNS)
         .ilike('email', trimmedEmail)
         .maybeSingle();
+      if (error) {
+        const fallbackRes = await supabase
+          .from('tomsmoothie_users')
+          .select(USER_CORE_COLUMNS)
+          .ilike('email', trimmedEmail)
+          .maybeSingle();
+        dbUser = fallbackRes.data;
+      }
       if (dbUser) user = dbUser;
     } catch (e) { }
 
     if (!user) {
-      const localPool = users.length > 0 ? users : mockDb.getUsers();
+      const localPool = mockDb.getUsers();
       user = localPool.find(u => (u.email || '').toLowerCase() === trimmedEmail);
     }
 
@@ -655,7 +749,7 @@ export const AppProvider = ({ children }) => {
         phone_number: updatedUser.phone || updatedUser.phone_number || '',
         phone: updatedUser.phone || updatedUser.phone_number || ''
       };
-      setUsers(prev => prev.map(u => u.id === user.id ? user : u));
+      delete user.password_hash;
 
       if (!user.is_active) {
         triggerToast('บัญชีนี้ถูกปิดใช้งานชั่วคราว', 'danger');
@@ -687,23 +781,32 @@ export const AppProvider = ({ children }) => {
       try {
         const { data: dbUser } = await supabase
           .from('tomsmoothie_users')
-          .insert([newUser])
-          .select()
+          .insert([{
+            id: newUser.id,
+            email: newUser.email,
+            password_hash: newUser.password_hash,
+            full_name: newUser.full_name,
+            phone: newUser.phone,
+            role: newUser.role,
+            current_points: 0,
+            google_id: newUser.google_id,
+            auth_provider: newUser.auth_provider,
+            member_code: newUser.member_code,
+            created_at: newUser.created_at,
+            is_active: true
+          }])
+          .select('id')
           .single();
 
         if (dbUser) newUser.id = dbUser.id;
       } catch (e) { }
 
-      user = newUser;
-      const updatedList = [...users, user];
-      setUsers(updatedList);
-      mockDb.saveUsers(updatedList);
+      user = { ...newUser };
+      delete user.password_hash;
     }
 
-    setCurrentUser(user);
     localStorage.setItem('tomsmoothie_current_user', JSON.stringify(user));
-    fetchOrders(user);
-    fetchTransactions(user);
+    setCurrentUser(user);
 
     const mockToken = 'mock-jwt-' + btoa(JSON.stringify({ userId: user.id, email: user.email, role: user.role }));
     localStorage.setItem('tomsmoothie_session_token', mockToken);
@@ -752,7 +855,7 @@ export const AppProvider = ({ children }) => {
     return () => {
       subscription.unsubscribe();
     };
-  }, [users]);
+  }, []);
 
   const updateUserPhone = async (userId, phone) => {
     const cleanPhone = (phone || '').trim();

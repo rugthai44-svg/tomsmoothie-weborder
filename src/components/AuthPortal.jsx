@@ -5,7 +5,7 @@ import heroVideo from '../assets/hero-video.mp4';
 import heroPoster from '../assets/hero.png';
 
 export const AuthPortal = () => {
-  const { login, registerCustomer, registerAdmin, logout, loginWithGoogle, loginWithGoogleRedirect, updateUserPhone, users } = useApp();
+  const { login, registerCustomer, registerAdmin, logout, loginWithGoogle, loginWithGoogleRedirect, updateUserPhone } = useApp();
   const [isRegister, setIsRegister] = useState(false);
   const [loginRole, setLoginRole] = useState(() => {
     try {
@@ -275,15 +275,10 @@ export const AuthPortal = () => {
         setError('กรุณากรอกอีเมลและรหัสผ่าน');
         return;
       }
-      const res = await login(email, password);
+      const res = await login(email, password, loginRole);
       if (!res.success) {
         setError(res.message);
       } else {
-        if (res.user.role !== loginRole) {
-          setError(`สิทธิ์การเข้าใช้งานไม่ถูกต้องสำหรับหน้าล็อกอินบทบาทนี้`);
-          await logout();
-          return;
-        }
         saveCredentials(email, password, rememberMe);
         localStorage.setItem(`tomsmoothie_last_email_${loginRole}`, email);
         localStorage.setItem('tomsmoothie_last_email', email);
