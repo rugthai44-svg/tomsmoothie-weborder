@@ -209,6 +209,11 @@ export const AdminDashboard = () => {
   const freeDrinksDaily = countRedeemedByDate(selectedDate);
   const freeDrinksRedeemed = allRedeemDateKeys.reduce((sum, key) => sum + countRedeemedByDate(key), 0);
 
+  // Filtered audit log transactions (exclude automatic system/app entries)
+  const auditTransactions = (transactions || []).filter(
+    tx => tx.staff_id !== 'system' && !(tx.staff_email || '').includes('ระบบอัตโนมัติ')
+  );
+
   // Best selling calculations
   const smoothies = menuItems.filter(item => ['Smoothie', 'Iced', 'Hot'].includes(item.category));
   const toppings = menuItems.filter(item => item.category === 'Topping');
@@ -557,7 +562,7 @@ export const AdminDashboard = () => {
                   <div className="mi-stat-row" style={{ borderBottom: 'none' }}>
                     <span style={{ color: 'var(--text-muted)' }}>สแกนทำรายการรวม (สะสม/แลก)</span>
                     <span style={{ fontWeight: 700, color: 'var(--brown)' }}>
-                      <AnimatedCounter value={transactions.length} suffix=" ครั้ง" />
+                      <AnimatedCounter value={auditTransactions.length} suffix=" ครั้ง" />
                     </span>
                   </div>
                 </div>
@@ -1253,14 +1258,14 @@ export const AdminDashboard = () => {
                 </tr>
               </thead>
               <tbody>
-                {transactions.length === 0 ? (
+                {auditTransactions.length === 0 ? (
                   <tr>
                     <td colSpan={5} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
                       ไม่มีบันทึกข้อมูลประวัติการสแกนในระบบ
                     </td>
                   </tr>
                 ) : (
-                  transactions.map(tx => {
+                  auditTransactions.map(tx => {
                     const isEarn = tx.transaction_type === 'EARN';
                     return (
                       <tr key={tx.id} style={{ borderBottom: '1px solid var(--border)' }}>
