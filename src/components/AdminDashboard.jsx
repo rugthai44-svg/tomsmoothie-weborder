@@ -182,9 +182,32 @@ export const AdminDashboard = () => {
     'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
   ];
 
-  // Total free drinks redeemed
-  const closingsFreeCups = (dailyClosings || []).reduce((sum, c) => sum + (Number(c.free_cups_redeemed) || 0), 0);
-  const freeDrinksRedeemed = completedOrders.filter(o => o.is_redeemed_free_cup).length + closingsFreeCups;
+  // Total & daily free drinks redeemed (counts both non-cancelled redeemed online orders and walk-in QR redemptions without double-counting daily closings)
+  const redeemedOnlineOrders = (orders || []).filter(o => o.is_redeemed_free_cup && o.order_status !== 'Cancelled');
+  const walkInRedeemTxs = (transactions || []).filter(
+    t => t.transaction_type === 'REDEEM' && !t.order_id && !(t.staff_email || '').includes('(แอดมินแก้ไข)')
+  );
+
+  const countRedeemedByDate = (dateKey) => {
+    const onlineCount = redeemedOnlineOrders.filter(o => toLocalDateKey(o.created_at) === dateKey).length;
+    const walkInCount = walkInRedeemTxs.filter(t => toLocalDateKey(t.created_at) === dateKey).length;
+    const realCount = onlineCount + walkInCount;
+    const closingCount = (dailyClosings || [])
+      .filter(c => toLocalDateKey(c.close_date || c.date || c.created_at) === dateKey)
+      .reduce((sum, c) => sum + (Number(c.free_cups_redeemed) || 0), 0);
+    return Math.max(realCount, closingCount);
+  };
+
+  const allRedeemDateKeys = Array.from(
+    new Set([
+      ...redeemedOnlineOrders.map(o => toLocalDateKey(o.created_at)),
+      ...walkInRedeemTxs.map(t => toLocalDateKey(t.created_at)),
+      ...(dailyClosings || []).map(c => toLocalDateKey(c.close_date || c.date || c.created_at))
+    ].filter(Boolean))
+  );
+
+  const freeDrinksDaily = countRedeemedByDate(selectedDate);
+  const freeDrinksRedeemed = allRedeemDateKeys.reduce((sum, key) => sum + countRedeemedByDate(key), 0);
 
   // Best selling calculations
   const smoothies = menuItems.filter(item => ['Smoothie', 'Iced', 'Hot'].includes(item.category));
@@ -411,9 +434,16 @@ export const AdminDashboard = () => {
               <p style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--success)', margin: '4px 0' }}>
                 <AnimatedCounter value={freeDrinksRedeemed} suffix=" แก้ว" />
               </p>
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                แจกฟรีน้ำปั่นครบ 10 แต้มสะสม
-              </span>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span style={{ fontSize: '0.72rem', color: 'var(--success)', fontWeight: 700 }}>
+                  {selectedDate === todayKey
+                    ? `วันนี้ใช้แลก ${freeDrinksDaily} แก้ว`
+                    : `วันที่ ${validSelectedDateObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} ใช้แลก ${freeDrinksDaily} แก้ว`}
+                </span>
+                <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+                  แจกฟรีน้ำปั่นครบ 10 แต้มสะสม (ออนไลน์ + สแกนหน้าร้าน)
+                </span>
+              </div>
             </div>
           </div>
 
