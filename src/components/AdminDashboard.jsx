@@ -125,8 +125,9 @@ export const AdminDashboard = () => {
 
   const handleSelectDate = (dateStr) => {
     if (!dateStr) return;
-    setSelectedDate(dateStr);
-    const [y, m] = dateStr.split('-').map(Number);
+    const clampedDate = dateStr > todayKey ? todayKey : dateStr;
+    setSelectedDate(clampedDate);
+    const [y, m] = clampedDate.split('-').map(Number);
     if (y && m) {
       setSelectedYear(y);
       setSelectedMonth(m);
@@ -166,16 +167,18 @@ export const AdminDashboard = () => {
   const revenueMonthly = sumRevenueByPredicate(k => k.startsWith(selectedMonthPrefix));
   const revenueAllTime = sumRevenueByPredicate(() => true);
 
-  // Build available years dropdown from real records + current/previous year
+  // Build available years dropdown from real records + current/previous year (no future years)
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
   const availableYears = Array.from(
     new Set([
-      now.getFullYear(),
-      now.getFullYear() - 1,
-      selectedYear,
+      currentYear,
+      currentYear - 1,
+      Math.min(selectedYear, currentYear),
       ...completedOrders.map(o => Number(toLocalDateKey(o.created_at).slice(0, 4))).filter(Boolean),
       ...(dailyClosings || []).map(c => Number(toLocalDateKey(c.close_date || c.created_at).slice(0, 4))).filter(Boolean)
     ])
-  ).sort((a, b) => b - a);
+  ).filter(yr => yr <= currentYear).sort((a, b) => b - a);
 
   const thaiFullMonths = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -1539,6 +1542,7 @@ END $$;`;
                   type="date"
                   className="form-input"
                   value={selectedDate}
+                  max={todayKey}
                   onChange={(e) => handleSelectDate(e.target.value)}
                   style={{ minHeight: '44px' }}
                 />
@@ -1550,12 +1554,21 @@ END $$;`;
                   <select
                     className="form-input"
                     value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                    onChange={(e) => {
+                      const m = Number(e.target.value);
+                      if (selectedYear === currentYear && m > currentMonth) return;
+                      setSelectedMonth(m);
+                    }}
                     style={{ minHeight: '44px', appearance: 'auto' }}
                   >
-                    {thaiFullMonths.map((name, idx) => (
-                      <option key={name} value={idx + 1}>{name}</option>
-                    ))}
+                    {thaiFullMonths.map((name, idx) => {
+                      const isFutureMonth = selectedYear === currentYear && idx + 1 > currentMonth;
+                      return (
+                        <option key={name} value={idx + 1} disabled={isFutureMonth}>
+                          {name}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
@@ -1564,7 +1577,13 @@ END $$;`;
                   <select
                     className="form-input"
                     value={selectedYear}
-                    onChange={(e) => setSelectedYear(Number(e.target.value))}
+                    onChange={(e) => {
+                      const yr = Number(e.target.value);
+                      setSelectedYear(yr);
+                      if (yr === currentYear && selectedMonth > currentMonth) {
+                        setSelectedMonth(currentMonth);
+                      }
+                    }}
                     style={{ minHeight: '44px', appearance: 'auto' }}
                   >
                     {availableYears.map((yr) => (

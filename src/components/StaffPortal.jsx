@@ -30,7 +30,12 @@ export const StaffPortal = () => {
   };
   
   // Close Shift states
-  const [closeDate, setCloseDate] = useState(new Date().toISOString().split('T')[0]);
+  const getLocalTodayKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const todayDateKey = getLocalTodayKey();
+  const [closeDate, setCloseDate] = useState(todayDateKey);
   const [cupsSold, setCupsSold] = useState(0);
   const [freeCupsRedeemed, setFreeCupsRedeemed] = useState(0);
   const [totalRevenue, setTotalRevenue] = useState(0);
@@ -350,7 +355,11 @@ export const StaffPortal = () => {
                       type="date" 
                       className="form-input" 
                       value={closeDate}
-                      onChange={(e) => setCloseDate(e.target.value)}
+                      max={todayDateKey}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCloseDate(val > todayDateKey ? todayDateKey : val);
+                      }}
                       required
                     />
                   </div>
